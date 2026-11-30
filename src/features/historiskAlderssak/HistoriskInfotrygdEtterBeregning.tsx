@@ -38,7 +38,6 @@ const HistoriskInfotrygdEtterBeregning = (props: Props) => {
                 behandling={props.behandling}
                 status={props.simuleringsstatus}
                 onSimuler={props.onSimuler}
-                onOppdatert={() => window.location.reload()}
                 disabled={props.disabled}
             />
             {props.behandling.status === 'TIL_ATTESTERING' && (
