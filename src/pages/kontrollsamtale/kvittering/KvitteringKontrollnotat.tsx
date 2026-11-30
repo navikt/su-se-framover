@@ -1,7 +1,8 @@
 import * as RemoteData from '@devexperts/remote-data-ts';
-import { Button, Heading, Panel } from '@navikt/ds-react';
+import { Alert, BodyLong, Button, Heading, Loader, Panel } from '@navikt/ds-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { ApiError } from '~src/api/apiClient.ts';
 import { fetchKontrollsamtaleNotatUtskrift } from '~src/api/pdfApi.ts';
 import { hentSakinfoPåFnr, SakInfo } from '~src/api/sakApi.ts';
 import { SuccessIcon } from '~src/assets/Icons.tsx';
@@ -19,8 +20,9 @@ export const KvitteringKontrollnotat = () => {
     const { formatMessage } = useI18n({ messages });
 
     const [valgtSak, setValgtSak] = useState<SakInfo | null>(null);
-
     const [hentSakStatus, hentSak] = useApiCall(hentSakinfoPåFnr);
+    const [fetchPdfState, setFetchPdfState] = useState<RemoteData.RemoteData<ApiError, null>>(RemoteData.initial);
+
     useEffect(() => {
         if (sakId) {
             if (RemoteData.isSuccess(søker)) {
@@ -40,11 +42,15 @@ export const KvitteringKontrollnotat = () => {
         if (!sakId) {
             throw new Error('Mangler sakId');
         }
+        setFetchPdfState(RemoteData.pending);
+
         const res = await fetchKontrollsamtaleNotatUtskrift(sakId);
 
         if (res.status === 'ok') {
+            setFetchPdfState(RemoteData.success(null));
             openPdfBlobInNewTab(res.data);
         } else {
+            setFetchPdfState(RemoteData.failure(res.error));
             throw new Error('Kunne ikke hente kontrollnotat PDF');
         }
     };
@@ -72,7 +78,25 @@ export const KvitteringKontrollnotat = () => {
             <Heading level="2" size="medium" spacing>
                 <strong>{formatMessage('info.skjema')}</strong>
             </Heading>
-            <Button onClick={handleSkrivUt}>Skriv ut kontrollnotat</Button>
+
+            <Alert variant={'warning'} className={styles.warning}>
+                <Heading level="2" size="small" spacing>
+                    Ny utforming på dokumenter for supplerende stønad
+                </Heading>
+                <BodyLong>
+                    Utforming av kontrollnotat for supplerende stønad er nå endret slik at de ligner øvrige dokumenter
+                    som sendes ut i forbindelse med uføretrygd og alderspensjon.
+                </BodyLong>
+            </Alert>
+
+            {RemoteData.isFailure(fetchPdfState) && (
+                <Alert variant="error" className={styles.warning}>
+                    Feil under henting av PDF
+                </Alert>
+            )}
+            <Button onClick={handleSkrivUt}>
+                Skriv ut kontrollnotat {RemoteData.isPending(fetchPdfState) && <Loader />}
+            </Button>
         </div>
     );
 };
