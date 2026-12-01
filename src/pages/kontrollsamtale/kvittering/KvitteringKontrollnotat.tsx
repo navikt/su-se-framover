@@ -1,5 +1,5 @@
 import * as RemoteData from '@devexperts/remote-data-ts';
-import { Alert, BodyLong, Button, Heading, Loader, Panel } from '@navikt/ds-react';
+import { Alert, BodyLong, Button, Heading, Panel } from '@navikt/ds-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ApiError } from '~src/api/apiClient.ts';
@@ -44,15 +44,20 @@ export const KvitteringKontrollnotat = () => {
         }
         setFetchPdfState(RemoteData.pending);
 
-        const res = await fetchKontrollsamtaleNotatUtskrift(sakId);
-
-        if (res.status === 'ok') {
-            setFetchPdfState(RemoteData.success(null));
-            openPdfBlobInNewTab(res.data);
-        } else {
-            setFetchPdfState(RemoteData.failure(res.error));
-            throw new Error('Kunne ikke hente kontrollnotat PDF');
-        }
+        fetchKontrollsamtaleNotatUtskrift(sakId)
+            .then((res) => {
+                if (res.status === 'ok') {
+                    setFetchPdfState(RemoteData.success(null));
+                    openPdfBlobInNewTab(res.data);
+                } else {
+                    setFetchPdfState(RemoteData.failure(res.error));
+                    throw new Error('Kunne ikke hente kontrollnotat PDF');
+                }
+            })
+            .catch((error) => {
+                setFetchPdfState(RemoteData.failure(error));
+                throw new Error('Kunne ikke hente kontrollnotat PDF');
+            });
     };
 
     return (
@@ -94,8 +99,8 @@ export const KvitteringKontrollnotat = () => {
                     Feil under henting av PDF
                 </Alert>
             )}
-            <Button onClick={handleSkrivUt}>
-                Skriv ut kontrollnotat {RemoteData.isPending(fetchPdfState) && <Loader />}
+            <Button onClick={handleSkrivUt} loading={RemoteData.isPending(fetchPdfState)}>
+                Skriv ut kontrollnotat
             </Button>
         </div>
     );
