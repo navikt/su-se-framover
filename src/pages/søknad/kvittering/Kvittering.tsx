@@ -185,6 +185,16 @@ const Kvittering = () => {
                                                 <BodyShort spacing>
                                                     {formatMessage('påminnelse.ikkeSkrivPåUtskrift.tekst')}
                                                 </BodyShort>
+                                                <Alert variant={'warning'}>
+                                                    <Heading level="2" size="small" spacing>
+                                                        Ny utforming på dokumenter for supplerende stønad
+                                                    </Heading>
+                                                    <BodyLong>
+                                                        Utforming av søknader og brev for supplerende stønad er nå
+                                                        endret slik at de ligner øvrige dokumenter som sendes ut i
+                                                        forbindelse med uføretrygd og alderspensjon.
+                                                    </BodyLong>
+                                                </Alert>
 
                                                 <div style={{ marginTop: '1rem', textAlign: 'right' }}>
                                                     <Button
