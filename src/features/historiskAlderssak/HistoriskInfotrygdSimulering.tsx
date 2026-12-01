@@ -5,6 +5,7 @@ import { ApiResult } from '~src/lib/hooks';
 import { HistoriskInfotrygdRevurdering } from '~src/types/HistoriskInfotrygdRevurdering';
 import { formatDate } from '~src/utils/date/dateUtils';
 
+import HistoriskAlderssakApiErrorAlert from './HistoriskAlderssakApiErrorAlert';
 import HistoriskInfotrygdSimuleringsresultat from './HistoriskInfotrygdSimuleringsresultat';
 
 interface Props {
@@ -59,6 +60,7 @@ const HistoriskInfotrygdSimulering = ({ behandling, status, onSimuler, disabled 
                         <BodyShort>Simuler beregningen før du går videre til vedtaksbrev og attestering.</BodyShort>
                     )}
                     {venterPåSvar && <BodyShort role="status">Simulerer beregningen.</BodyShort>}
+                    {RemoteData.isFailure(status) && <HistoriskAlderssakApiErrorAlert error={status.error} />}
                     {RemoteData.isSuccess(status) && behandling.simulering === null && (
                         <Alert variant="error">
                             Svaret mangler simuleringsresultat. Hent behandlingen på nytt før du fortsetter.
