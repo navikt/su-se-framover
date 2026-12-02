@@ -93,9 +93,9 @@ export async function lagreKlagebrevFritekst(arg: {
         url: `/saker/${arg.sakId}/klager/${arg.klageId}/brev/fritekst`,
         method: 'POST',
         request: {
-            headers: {
+            headers: new Headers({
                 'Content-Type': 'application/json',
-            },
+            }),
         },
         body: {
             fritekst: arg.fritekst,
