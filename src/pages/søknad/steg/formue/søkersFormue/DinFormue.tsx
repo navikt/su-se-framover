@@ -221,6 +221,38 @@ const DinFormue = (props: { forrigeUrl: string; nesteUrl: string; avbrytUrl: str
                         />
                     </>
                 )}
+                <Controller
+                    control={form.control}
+                    name="harBoligIUtlandet"
+                    render={({ field, fieldState }) => (
+                        <BooleanRadioGroup
+                            legend={formatMessage('eiendom.harBoligIUtlandet')}
+                            error={fieldState.error?.message}
+                            {...field}
+                            onChange={(val) => {
+                                field.onChange(val);
+                                setFieldsToNull(['boligIUtlandetLand']);
+                            }}
+                        />
+                    )}
+                />
+                {form.watch('harBoligIUtlandet') && (
+                    <Controller
+                        control={form.control}
+                        name="boligIUtlandetLand"
+                        render={({ field, fieldState }) => (
+                            <TextField
+                                id="boligIUtlandetLand"
+                                className={sharedStyles.narrow}
+                                label={formatMessage('eiendom.boligIUtlandetLand')}
+                                error={fieldState.error?.message}
+                                autoComplete="off"
+                                {...field}
+                                value={field.value ?? ''}
+                            />
+                        )}
+                    />
+                )}
             </SøknadSpørsmålsgruppe>
             <SøknadSpørsmålsgruppe legend={formatMessage('legend.kjøretøy')}>
                 <Controller

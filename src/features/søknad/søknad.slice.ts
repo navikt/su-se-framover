@@ -71,6 +71,8 @@ export interface SøknadFellesState {
         verdiPåBolig: Nullable<string>;
         boligBrukesTil: Nullable<string>;
         eierMerEnnEnBolig: Nullable<boolean>;
+        harBoligIUtlandet: Nullable<boolean>;
+        boligIUtlandetLand: Nullable<string>;
         harDepositumskonto: Nullable<boolean>;
         depositumsBeløp: Nullable<string>;
         verdiPåEiendom: Nullable<string>;
@@ -147,6 +149,8 @@ const initialFormue: SøknadState['formue'] = {
     skylderNoenMegPengerBeløp: null,
     harKontanter: null,
     kontanterBeløp: null,
+    harBoligIUtlandet: null,
+    boligIUtlandetLand: null,
 };
 
 const initialInntekt: SøknadState['inntekt'] = {

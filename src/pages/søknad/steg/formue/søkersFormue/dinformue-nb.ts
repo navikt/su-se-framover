@@ -13,9 +13,12 @@ export default {
     'depositum.label': 'Har du en depositumskonto som leietaker?',
     'depositum.beløp': 'Beløp på depositumskontoen',
 
-    'eiendom.eierAndreEiendommer': 'Eier du andre eiendommer i Norge eller i andre land?',
+    'eiendom.eierAndreEiendommer': 'Eier du andre eiendommer i Norge?',
     'eiendom.samledeVerdi': 'Eiendommenes samlede verdi, utenom boligen søker bor i',
     'eiendom.brukesTil': 'Hva brukes eiendommene til?',
+
+    'eiendom.harBoligIUtlandet': 'Har du bolig i utlandet?',
+    'eiendom.boligIUtlandetLand': 'Hvilket land ligger boligen(e) i?',
 
     'kjøretøy.label': 'Eier du bil, campingvogn eller andre kjøretøy?',
 

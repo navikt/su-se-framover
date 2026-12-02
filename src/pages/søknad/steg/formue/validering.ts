@@ -57,6 +57,15 @@ export const formueValideringSchema = (formueTilhører: 'søker' | 'eps') => {
                 is: true,
                 then: yup.boolean().nullable().required(`Fyll ut om ${tilhører} eier mer enn én bolig`),
             }),
+        harBoligIUtlandet: yup.boolean().nullable().defined().required(`Fyll ut om ${tilhører} har bolig i utlandet`),
+        boligIUtlandetLand: yup
+            .string()
+            .nullable()
+            .defined()
+            .when(keyOf<FormData>('harBoligIUtlandet'), {
+                is: true,
+                then: yup.string().nullable().trim().required('Fyll ut hvilket land boligen ligger i'),
+            }),
         harDepositumskonto: yup
             .boolean()
             .nullable()

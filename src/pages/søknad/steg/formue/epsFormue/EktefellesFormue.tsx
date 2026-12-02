@@ -209,6 +209,39 @@ const EktefellesFormue = (props: { forrigeUrl: string; nesteUrl: string; avbrytU
                         />
                     </>
                 )}
+
+                <Controller
+                    control={form.control}
+                    name="harBoligIUtlandet"
+                    render={({ field, fieldState }) => (
+                        <BooleanRadioGroup
+                            {...field}
+                            legend={formatMessage('eiendom.harBoligIUtlandet')}
+                            error={fieldState.error?.message}
+                            onChange={(value) => {
+                                field.onChange(value);
+                                setFieldsToNull(['boligIUtlandetLand']);
+                            }}
+                        />
+                    )}
+                />
+
+                {form.watch('harBoligIUtlandet') && (
+                    <Controller
+                        control={form.control}
+                        name={'boligIUtlandetLand'}
+                        render={({ field, fieldState }) => (
+                            <TextField
+                                {...field}
+                                id={field.name}
+                                className={sharedStyles.narrow}
+                                label={formatMessage('eiendom.boligIUtlandetLand')}
+                                value={field.value ?? ''}
+                                error={fieldState.error?.message}
+                            />
+                        )}
+                    />
+                )}
             </SøknadSpørsmålsgruppe>
 
             <SøknadSpørsmålsgruppe legend={formatMessage('legend.kjøretøy')}>
