@@ -1,7 +1,7 @@
 import * as DateFns from 'date-fns';
 
 import { Nullable } from '~src/lib/types';
-import { Fødsel, Navn } from '~src/types/Person';
+import { Navn } from '~src/types/Person';
 
 export const showName = (navn: Navn) => {
     const mellomnavn = navn.mellomnavn ? ` ${navn.mellomnavn} ` : ' ';
@@ -17,17 +17,13 @@ export const LOVFESTET_ALDERSGRENSE_SU = 67;
 export const er67EllerEldre = (alder: Nullable<number>): boolean =>
     (alder ?? LOVFESTET_ALDERSGRENSE_SU) >= LOVFESTET_ALDERSGRENSE_SU;
 export const alderSomPersonFyllerIÅr = (år: number) => new Date().getFullYear() - år;
-export const alderSomPersonFyllerPåDato = (datoSomSjekkes: Date, fødselsmåned: Date) => {
-    return DateFns.differenceInYears(datoSomSjekkes, fødselsmåned);
+export const alderSomPersonFyllerPåDato = (datoSomSjekkes: Date, fødselsdato: Date) => {
+    return DateFns.differenceInYears(datoSomSjekkes, fødselsdato);
 };
 export const alderSomPersonFyllerIÅrDate = (årSomSjekkes: number, årFødt: number) => årSomSjekkes - årFødt;
 
-export const harFylt67VedDato = (dato: Date, fødsel: Nullable<Fødsel>): Nullable<boolean> => {
-    if (!fødsel || !fødsel.dato) {
-        return null;
-    }
-
-    const alderVedDato = alderSomPersonFyllerPåDato(dato, DateFns.parseISO(fødsel.dato));
+export const harFylt67VedDato = (dato: Date, fødselsdato: Date): boolean => {
+    const alderVedDato = alderSomPersonFyllerPåDato(dato, fødselsdato);
     return alderVedDato >= LOVFESTET_ALDERSGRENSE_SU;
 };
 
@@ -48,18 +44,11 @@ export const harFylt67VedÅr = (dato: Date, fødselsår: number): Nullable<boole
     return null;
 };
 
-export const fyller67ILøpetAvPeriode = (
-    periode: { fraOgMed: Date; tilOgMed: Date },
-    fødsel: Nullable<Fødsel>,
-): Nullable<boolean> => {
-    const erFylt67VedFraOgMed = harFylt67VedDato(periode.fraOgMed, fødsel);
-    const erFylt67VedTilOgMed = harFylt67VedDato(periode.tilOgMed, fødsel);
+export const fyller67ILøpetAvPeriode = (periode: { fraOgMed: Date; tilOgMed: Date }, fødselsdato: Date): boolean => {
+    const erFylt67FørPerioden = harFylt67VedDato(DateFns.subDays(periode.fraOgMed, 1), fødselsdato);
+    const erFylt67VedTilOgMed = harFylt67VedDato(periode.tilOgMed, fødselsdato);
 
-    if (erFylt67VedFraOgMed === null || erFylt67VedTilOgMed === null) {
-        return null;
-    }
-
-    return !erFylt67VedFraOgMed && erFylt67VedTilOgMed;
+    return !erFylt67FørPerioden && erFylt67VedTilOgMed;
 };
 
 // De tre neste tar fødselsår direkte (ikke fødsel/dato), for bruk når fødselsdatoen er ugyldig.

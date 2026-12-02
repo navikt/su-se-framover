@@ -56,14 +56,18 @@ export default {
         'Har søker planlagt å oppholde seg i utlandet i mer enn 90 dager innenfor stønadsperioden?',
 
     'bosituasjon.delerBolig': 'Deler søker bolig med noen over 18 år?',
-    'bosituasjon.erEPSFylt67': 'Er ektefelle/samboer fylt 67?',
+    'bosituasjon.erEPSFylt67': 'Fylte ektefelle/samboer 67 år før stønadsperioden startet?',
     'bosituasjon.erEPSUførFlyktning': 'Er ektefelle/samboer ufør flyktning?',
     'bosituasjon.epsFnr': 'Ektefelle/samboers fødelsnummer',
-    'bosituasjon.erEPSFylt67Forhåndsutfylt': 'Forhåndsutfylt basert på fødselsdato ved starten av søknadsperioden.',
+    'bosituasjon.erEPSFylt67Forhåndsutfylt': 'Forhåndsutfylt basert på fødselsdato.',
     'bosituasjon.erEPSFylt67ForhåndsutfyltUsikkert':
         'Foreslått basert på fødselsår, da eksakt fødselsdato er ugyldig. Bekreft om opplysningen stemmer.',
     'bosituasjon.epsFyller67IPerioden':
         'Ektefelle/samboer fyller 67 år i løpet av stønadsperioden. Husk å opprette fremleggsoppgave i Gosys for revurdering av satsen.',
+    'bosituasjon.epsFyller67IPeriodenAutomatiskOppgave':
+        'Ektefelle/samboer fyller 67 år i stønadsperioden. Det opprettes en GOSYS-oppgave automatisk ved iverksettelse etter attestering for oppfølging av satsen.',
+    'bosituasjon.epsHarFylt67IPerioden':
+        'Ektefelle/samboer har fylt 67 år i stønadsperioden. Det opprettes en GOSYS-oppgave automatisk ved iverksettelse etter attestering for oppfølging av satsen. Revurder satsen fra riktig tidspunkt etter attestering.',
     'bosituasjon.epsFødselsdatoUgyldig':
         'Fødselsdatoen er ugyldig. Sjekk om ektefelle/samboer fyller 67 år i løpet av stønadsperioden.',
     'bosituasjon.epsMuligFyller67IPerioden':
@@ -143,4 +147,16 @@ export default {
     'radio.label.nei': 'Nei',
     'radio.label.uavklart': 'Uavklart',
     ...personligOppmøteÅrsakTekster,
+
+    'display.avvikFraSøknad.advarsel':
+        'Systemet har identifisert at opplysningene du har lagt til grunn, ikke samsvarer med det brukeren har opplyst i søknaden. Dette bør kommenteres i vedtaksbrevet eller eventuelt forelegges brukeren.',
+    'display.brukerLagtInnOppholdIUtlandet.info':
+        'Systemet har identifisert at brukeren har oppgitt planlagte eller gjennomførte dager. Det bør vurderes om dette påvirker retten til supplerende stønad.',
+
+    'display.avvikFraSøknad.formue.intro':
+        'Systemet har identifisert at opplysningene du har lagt til grunn, ikke samsvarer med det brukeren har opplyst i søknaden.',
+    'display.avvikFraSøknad.formue.søkerOpplysteForSegSelv': 'Avvik i det brukeren har opplyst for seg selv:',
+    'display.avvikFraSøknad.formue.søkerOpplysteForEps': 'Avvik i det brukeren har opplyst for ektefelle/samboer:',
+    'display.avvikFraSøknad.formue.oppfordring':
+        'Dette bør kommenteres i vedtaksbrevet eller eventuelt forelegges brukeren.',
 };

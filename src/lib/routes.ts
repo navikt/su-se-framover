@@ -32,10 +32,22 @@ export const drift: Route<never> = {
     createURL: () => '/drift/',
 };
 
+export const statistikk: Route<never> = {
+    path: '/statistikk/',
+    absPath: '/statistikk/',
+    createURL: () => '/statistikk/',
+};
+
 export const historiskAlderssakDrift: Route<never> = {
     path: '/drift/infotrygd/',
     absPath: '/drift/infotrygd/',
     createURL: () => '/drift/infotrygd/',
+};
+
+export const historiskInfotrygdRevurderingDrift: Route<{ sakId: string; revurderingId: string }> = {
+    path: '/drift/infotrygd/:sakId/revurderinger/:revurderingId/',
+    absPath: '/drift/infotrygd/:sakId/revurderinger/:revurderingId/',
+    createURL: ({ sakId, revurderingId }) => `/drift/infotrygd/${sakId}/revurderinger/${revurderingId}/`,
 };
 
 export const devTools: Route<never> = {
