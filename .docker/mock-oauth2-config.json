@@ -43,7 +43,7 @@
                     "claims": {
                         "aud": ["supstonad"],
                         "NAVident": "${subject}",
-                        "preferred_username": "lokal.utvikler@nav.no",
+                        "preferred_username": "${subject}",
                         "name": "Lokal Utvikler ${subject}",
                         "groups": [
                             "d75164fa-39e6-4149-956e-8404bc9080b6",
