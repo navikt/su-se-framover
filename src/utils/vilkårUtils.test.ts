@@ -77,6 +77,8 @@ describe('formueFelterMedAvvikFraSøknad', () => {
         depositumsBeløp: 200,
         verdiPåEiendom: 300,
         eiendomBrukesTil: null,
+        harBoligIUtlandet: null,
+        boligIUtlandetLand: null,
         kjøretøy: [{ verdiPåKjøretøy: 400, kjøretøyDeEier: 'bil' }],
         innskuddsBeløp: 500,
         verdipapirBeløp: 600,

@@ -100,6 +100,8 @@ export interface Formue {
     depositumsBeløp: Nullable<number>;
     verdiPåEiendom: Nullable<number>;
     eiendomBrukesTil: Nullable<string>;
+    harBoligIUtlandet: Nullable<boolean>;
+    boligIUtlandetLand: Nullable<string>;
     kjøretøy: Nullable<Array<{ verdiPåKjøretøy: number; kjøretøyDeEier: string }>>;
     innskuddsBeløp: Nullable<number>;
     verdipapirBeløp: Nullable<number>;

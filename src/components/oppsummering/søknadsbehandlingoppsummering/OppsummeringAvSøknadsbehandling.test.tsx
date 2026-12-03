@@ -125,6 +125,8 @@ const behandling: Søknadsbehandling = {
                 depositumsBeløp: null,
                 verdiPåEiendom: null,
                 eiendomBrukesTil: null,
+                harBoligIUtlandet: null,
+                boligIUtlandetLand: null,
                 kjøretøy: null,
                 innskuddsBeløp: null,
                 verdipapirBeløp: null,
