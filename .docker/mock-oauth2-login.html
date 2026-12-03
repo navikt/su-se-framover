@@ -1,0 +1,137 @@
+<!doctype html>
+<!--
+    Egen innloggingsside for mock-oauth2-server lokalt (loginPagePath i mock-oauth2-config.json).
+    Serveren sender filen som den er, uten maler. Hvert skjema poster `username` tilbake til
+    samme URL (authorize-endepunktet), og brukernavnet blir både sub og NAVident i tokenet.
+-->
+<html lang="nb">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lokal innlogging – supstønad</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f5f6f7;
+            --kort: #ffffff;
+            --tekst: #23262a;
+            --dempet: #5d6573;
+            --kant: #cbcfd5;
+            --primar: #0063c1;
+            --primar-tekst: #ffffff;
+            --sekundar: #e6f0ff;
+            --sekundar-tekst: #00347d;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #12151a;
+                --kort: #1d2229;
+                --tekst: #e6e8eb;
+                --dempet: #a3aab5;
+                --kant: #3b424d;
+                --primar: #4d9fff;
+                --primar-tekst: #0b1220;
+                --sekundar: #1f2f47;
+                --sekundar-tekst: #cfe2ff;
+            }
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 16px;
+            background: var(--bg);
+            color: var(--tekst);
+            font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        main {
+            width: 100%;
+            max-width: 26rem;
+            background: var(--kort);
+            border: 1px solid var(--kant);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+        h1 { font-size: 1.25rem; margin: 0 0 0.25rem; }
+        p { margin: 0 0 1rem; color: var(--dempet); }
+        h2 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+        .roller { display: grid; gap: 0.5rem; }
+        .roller form { margin: 0; }
+        button {
+            width: 100%;
+            font: inherit;
+            border-radius: 6px;
+            padding: 0.6rem 0.9rem;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .rolle {
+            background: var(--sekundar);
+            color: var(--sekundar-tekst);
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .rolle span { font-family: ui-monospace, Menlo, monospace; }
+        label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+        .felt { display: flex; gap: 0.5rem; }
+        input {
+            flex: 1;
+            min-width: 0;
+            font: inherit;
+            padding: 0.55rem 0.7rem;
+            border: 1px solid var(--kant);
+            border-radius: 6px;
+            background: transparent;
+            color: inherit;
+        }
+        .logg-inn {
+            width: auto;
+            background: var(--primar);
+            color: var(--primar-tekst);
+            font-weight: 600;
+        }
+        button:focus-visible, input:focus-visible {
+            outline: 3px solid var(--primar);
+            outline-offset: 2px;
+        }
+        .hint { margin: 1.5rem 0 0; font-size: 0.875rem; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Lokal innlogging</h1>
+    <p>mock-oauth2-server. Identen blir både <code>sub</code> og <code>NAVident</code> i tokenet.</p>
+
+    <h2>Hurtiginnlogging</h2>
+    <div class="roller">
+        <form method="post">
+            <input type="hidden" name="username" value="Z990000">
+            <button type="submit" class="rolle">Saksbehandler <span>Z990000</span></button>
+        </form>
+        <form method="post">
+            <input type="hidden" name="username" value="Z990001">
+            <button type="submit" class="rolle">Attestant <span>Z990001</span></button>
+        </form>
+    </div>
+
+    <h2>Annen ident</h2>
+    <form method="post">
+        <label for="ident">NAV-ident</label>
+        <div class="felt">
+            <input id="ident" name="username" type="text" required autocomplete="off"
+                   autocapitalize="characters" spellcheck="false" placeholder="Z990002">
+            <button type="submit" class="logg-inn">Logg inn</button>
+        </div>
+    </form>
+
+    <p class="hint">
+        Alle vinduer i samme nettleserprofil deler innloggingen. Bruk et inkognitovindu for å være
+        saksbehandler og attestant samtidig.
+    </p>
+</main>
+</body>
+</html>
