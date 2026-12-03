@@ -55,7 +55,7 @@ $ npm start
 
 `npm start` starter opp `express`-serveren (BFF, port 5678) som igjen starter `vite` (frontend, port 1234).
 
-**Åpne appen på http://localhost:3000** (gjennom Wonderwall) — ikke `:1234` direkte. Wonderwall auto-logger deg inn mot mock-oauth2-server og proxer videre til Vite. `:1234` er kun frontend uten innlogging.
+**Åpne appen på http://localhost:3000** (gjennom Wonderwall) — ikke `:1234` direkte. Wonderwall sender deg til innloggingssiden til mock-oauth2-server og proxer videre til Vite. Trykk «Saksbehandler» (`Z990000`) eller skriv en annen NAV-ident (se [Velge ident](#velge-ident-feks-for-attestering)). `:1234` er kun frontend uten innlogging.
 
 I tillegg må `su-se-bakover` kjøres lokalt (validerer tokenene mot den samme mock-oauth2-server på `http://localhost:4321/default`).
 
@@ -135,10 +135,37 @@ Lokalt kjøres Wonderwall i docker-compose og OBO-vekslingen går mot mock-oauth
 ## Mock oauth2 server
 
 For autentisering lokalt bruker vi [mock-oauth2-server](https://github.com/navikt/mock-oauth2-server), startet via [./docker-compose.yml]().
-Konfigurasjonen ligger i [./.docker/mock-oauth2-config.json]() og legger på `aud`, `NAVident` og `groups`
-(både på innloggingstokenet og OBO-tokenet) slik at `su-se-framover` og `su-se-bakover` får de claims-ene de trenger.
+mock-oauth2-server er eneste utsteder av tokens lokalt, slik Entra ID er i dev og prod. Både `su-se-framover`
+og `su-se-bakover` validerer tokenene på samme måte som i prod; det finnes ingen egne kodegrener for lokale tokens.
+
+Konfigurasjonen ligger i [./.docker/mock-oauth2-config.json](). Første mapping som passer, vinner:
+
+| Kall | Mapping | Token |
+|---|---|---|
+| Dev-rutene i `su-se-bakover` (`client_credentials` med `nav_ident=<ident>`) | `nav_ident` | `aud: su-se-bakover`, `NAVident`/`sub` = `<ident>`, alle grupper |
+| OBO fra BFF-en (`requested_token_use=on_behalf_of`) | `on_behalf_of` | `aud: su-se-bakover`, alle grupper. `sub`, `NAVident` og `name` kopieres fra innloggingstokenet |
+| Innlogging og fornyelse (Wonderwall) | `grant_type` | `aud: supstonad`, `sub`/`NAVident` = brukernavnet (`${subject}`) |
 
 Issuer er `http://localhost:4321/default`. `su-se-bakover` må peke sin `AZURE_APP_WELL_KNOWN_URL` mot den samme serveren.
+
+### Velge ident (f.eks. for attestering)
+
+Innloggingen er interaktiv (`interactiveLogin: true`) med en egen innloggingsside,
+[./.docker/mock-oauth2-login.html]() (`loginPagePath`). Identen du velger blir både `sub` og `NAVident`, og
+følger tokenet hele veien til `su-se-bakover`.
+
+- **Saksbehandler:** trykk «Saksbehandler» (`Z990000`).
+- **Attestant:** logg ut (`/oauth2/logout`) og trykk «Attestant» (`Z990001`).
+- **Annen ident:** skriv den i feltet «Annen ident».
+
+Innloggingen ligger i Wonderwall sin sesjonscookie for `localhost:3000`, og den deles av alle vinduer i samme
+nettleserprofil. Logger du inn som en annen ident i et nytt vindu, bytter derfor også de åpne vinduene bruker,
+slik som i prod. Vil du være saksbehandler og attestant samtidig, bruk et inkognitovindu (eller en annen
+nettleserprofil) for den ene identen.
+
+At `sub` og `NAVident` alltid er like, er viktig: BFF-en cacher OBO-tokens per `sub`, slik som i prod der `sub`
+hører til én person. `${subject}` krever mock-oauth2-server 5.0.0 eller nyere. Fra 5.0.0 kan claims fra
+innloggingssiden heller ikke overstyre claims som mappingen setter.
 
 ### Nødvendige `.env`-variabler (auth)
 
