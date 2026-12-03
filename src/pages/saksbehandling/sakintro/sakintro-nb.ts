@@ -19,7 +19,7 @@ export default {
     'popover.option.tilbakekreving': 'Tilbakekreving',
     'popover.option.regulering': 'Regulering',
 
-    'link.dokumenter': 'Brev for sak',
+    'link.dokumenter': 'Brev i sak',
     'link.kontrollsamtale': 'Kontrollsamtale',
     'link.utenlandsopphold': 'Utenlandsopphold',
     'link.brev': 'Opprett nytt fritekstbrev',
