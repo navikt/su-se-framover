@@ -132,6 +132,22 @@ export const lagreAvvistFritekst = createAsyncThunk<
     return thunkApi.rejectWithValue(res.error);
 });
 
+export const lagreKlagebrevFritekst = createAsyncThunk<
+    Klage,
+    { sakId: string; klageId: string; fritekst: string },
+    { rejectValue: ApiError }
+>('klage/lagreKlagebrevFritekst', async ({ sakId, klageId, fritekst }, thunkApi) => {
+    const res = await klageApi.lagreKlagebrevFritekst({
+        sakId,
+        klageId,
+        fritekst,
+    });
+    if (res.status === 'ok') {
+        return res.data;
+    }
+    return thunkApi.rejectWithValue(res.error);
+});
+
 export const sendTilAttestering = createAsyncThunk<
     Klage,
     { sakId: string; klageId: string },
