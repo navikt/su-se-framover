@@ -83,10 +83,12 @@ rettelsen ifølge [Nodes sikkerhetsmelding](https://nodejs.org/en/blog/vulnerabi
 Oppdateringen beskytter først kjørende applikasjoner når et nytt image er
 bygget og deployet.
 
-Byggoppsettet og minimumskravet bruker nå Node 24.22.3. Dockerfile låser
-`gcr.io/distroless/nodejs24-debian13:nonroot` til en digest med samme Node-versjon.
-24.22.3 beholder Brotli-rettelsen og oppdaterer Brotli til 1.2.1:
-https://nodejs.org/en/blog/release/v24.22.3
+Byggoppsettet og minimumskravet bruker nå Node 26.13.1. Dockerfile låser
+`gcr.io/distroless/nodejs26-debian13:nonroot` til en digest med samme Node-versjon.
+26.13.1 er sikkerhetsreleasen fra november 2026 og har rettelsene fra
+sikkerhetsmeldingene i oktober og november 2026, også Brotli-rettelsen fra
+24.22.x-linjen. Den nyere 26.14.0 ble valgt bort fordi den var for nylig
+publisert: https://nodejs.org/en/blog/release/v26.13.1
 
 ## Kilder
 
