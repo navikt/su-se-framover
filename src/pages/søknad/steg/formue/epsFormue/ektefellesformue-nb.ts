@@ -18,6 +18,8 @@ export default {
 
     'eiendom.harBoligIUtlandet': 'Har ektefelle/samboer bolig i utlandet?',
     'eiendom.boligIUtlandetLand': 'Hvilket land ligger boligen(e) i?',
+    'eiendom.verdiPåBoligIUtlandet': 'Eiendommenes samlede verdi',
+    'eiendom.boligIUtlandetBrukesTil': 'Hva brukes eiendommene til?',
 
     'kjøretøy.label': 'Eier ektefelle/samboer bil, campingvogn eller andre kjøretøy?',
 

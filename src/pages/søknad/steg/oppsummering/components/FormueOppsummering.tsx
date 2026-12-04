@@ -86,10 +86,20 @@ export const FormueOppsummering = ({
                 verdi={formue.harBoligIUtlandet ? 'Ja' : formue.harBoligIUtlandet === false ? 'Nei' : 'Ubesvart'}
             />
             {formue.harBoligIUtlandet && (
-                <Oppsummeringsfelt
-                    label={formatMessage('eiendom.boligIUtlandetLand')}
-                    verdi={formue.boligIUtlandetLand ? formue.boligIUtlandetLand : 'Ubesvart'}
-                />
+                <>
+                    <Oppsummeringsfelt
+                        label={formatMessage('eiendom.boligIUtlandetLand')}
+                        verdi={formue.boligIUtlandetLand ? formue.boligIUtlandetLand : 'Ubesvart'}
+                    />
+                    <Oppsummeringsfelt
+                        label={formatMessage('eiendom.verdiPåBoligIUtlandet')}
+                        verdi={formue.verdiPåBoligIUtlandet ? formue.verdiPåBoligIUtlandet : 'Ubesvart'}
+                    />
+                    <Oppsummeringsfelt
+                        label={formatMessage('eiendom.boligIUtlandetBrukesTil')}
+                        verdi={formue.boligIUtlandetBrukesTil ? formue.boligIUtlandetBrukesTil : 'Ubesvart'}
+                    />
+                </>
             )}
 
             <Oppsummeringsfelt
