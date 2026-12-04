@@ -187,11 +187,13 @@ export const VisDokumenter = (props: { id: string; idType: DokumentIdType; ingen
                 ) : (
                     <>
                         <ol className={styles.dokumentliste}>
-                            {dokumenter.map((d) => (
-                                <li key={d.id}>
-                                    <DokumentPanel sakId={props.id} dokument={d} />
-                                </li>
-                            ))}
+                            {[...dokumenter]
+                                .sort((a, b) => new Date(b.opprettet).getTime() - new Date(a.opprettet).getTime())
+                                .map((d) => (
+                                    <li key={d.id}>
+                                        <DokumentPanel sakId={props.id} dokument={d} />
+                                    </li>
+                                ))}
                         </ol>
                     </>
                 ),
