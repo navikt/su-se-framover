@@ -12,9 +12,14 @@ export default {
     'depositum.label': 'Har ektefelle/samboer depositumskonto som leietaker?',
     'depositum.beløp': 'Beløpet på depositumskontoen',
 
-    'eiendom.eierAndreEiendommer': 'Eier ektefelle/samboer andre eiendommer i Norge eller i andre land?',
+    'eiendom.eierAndreEiendommer': 'Eier ektefelle/samboer andre eiendommer i Norge?',
     'eiendom.samledeVerdi': 'Eiendommenes samlede verdi',
     'eiendom.brukesTil': 'Hva brukes eiendommene til?',
+
+    'eiendom.harBoligIUtlandet': 'Har ektefelle/samboer bolig i utlandet?',
+    'eiendom.boligIUtlandetLand': 'Hvilket land ligger boligen(e) i?',
+    'eiendom.verdiPåBoligIUtlandet': 'Eiendommenes samlede verdi',
+    'eiendom.boligIUtlandetBrukesTil': 'Hva brukes eiendommene til?',
 
     'kjøretøy.label': 'Eier ektefelle/samboer bil, campingvogn eller andre kjøretøy?',
 
