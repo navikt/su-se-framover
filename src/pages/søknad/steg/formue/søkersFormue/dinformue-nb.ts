@@ -19,6 +19,8 @@ export default {
 
     'eiendom.harBoligIUtlandet': 'Har du bolig i utlandet?',
     'eiendom.boligIUtlandetLand': 'Hvilket land ligger boligen(e) i?',
+    'eiendom.verdiPåBoligIUtlandet': 'Eiendommenes samlede verdi',
+    'eiendom.boligIUtlandetBrukesTil': 'Hva brukes eiendommene til?',
 
     'kjøretøy.label': 'Eier du bil, campingvogn eller andre kjøretøy?',
 

@@ -66,6 +66,30 @@ export const formueValideringSchema = (formueTilhører: 'søker' | 'eps') => {
                 is: true,
                 then: yup.string().nullable().trim().required('Fyll ut hvilket land boligen ligger i'),
             }),
+        verdiPåBoligIUtlandet: yup
+            .number()
+            .nullable()
+            .defined()
+            .when(keyOf<FormData>('harBoligIUtlandet'), {
+                is: true,
+                then: yup
+                    .number()
+                    .typeError('Verdi på bolig i utlandet må være et tall')
+                    .label('Verdi på bolig i utlandet')
+                    .nullable(false)
+                    .positive()
+                    .required('Fyll ut verdien på boligen i utlandet'),
+                otherwise: yup.number(),
+            }) as yup.Schema<Nullable<string>>,
+        boligIUtlandetBrukesTil: yup
+            .string()
+            .nullable()
+            .defined()
+            .when(keyOf<FormData>('harBoligIUtlandet'), {
+                is: true,
+                then: yup.string().nullable().min(1).required('Fyll ut hva boligen brukes til'),
+            }),
+
         harDepositumskonto: yup
             .boolean()
             .nullable()
