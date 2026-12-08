@@ -47,7 +47,6 @@ interface Props<T extends FieldValues, U> {
  */
 export const FormWrapper = <T extends FieldValues, U extends Behandling>({ form, ...props }: Props<T, U>) => {
     const { formatMessage } = useI18n({ messages: stegSharedI18n });
-    const lagrer = RemoteData.isPending(props.neste.savingState) || props.lagreOgfortsettSenere?.loading;
 
     const navigate = useNavigate();
     const lagreOgFortsettSenereMedNeste = (values: T) =>
@@ -62,7 +61,6 @@ export const FormWrapper = <T extends FieldValues, U extends Behandling>({ form,
         <form
             className={props.className ?? ''}
             onSubmit={form.handleSubmit((values) => {
-                if (lagrer) return;
                 return props.neste.onClick(values, (res) => {
                     if (props.neste.onSuccess && res) {
                         props.neste.onSuccess(res);
@@ -89,15 +87,13 @@ export const FormWrapper = <T extends FieldValues, U extends Behandling>({ form,
                 fortsettSenere={
                     props.lagreOgfortsettSenere
                         ? {
-                              loading: props.lagreOgfortsettSenere.loading,
-                              onClick: form.handleSubmit((values) => {
-                                  if (lagrer) return;
-                                  return props.lagreOgfortsettSenere?.onClick
+                              onClick: form.handleSubmit((values) =>
+                                  props.lagreOgfortsettSenere?.onClick
                                       ? props.lagreOgfortsettSenere?.chainNesteKall
                                           ? lagreOgFortsettSenereMedNeste(values)
                                           : lagreOgFortsettSenereUtenNeste(values)
-                                      : lagreOgFortsettSenereUtenOnClick(values);
-                              }),
+                                      : lagreOgFortsettSenereUtenOnClick(values),
+                              ),
                           }
                         : props.fortsettSenere
                           ? {
