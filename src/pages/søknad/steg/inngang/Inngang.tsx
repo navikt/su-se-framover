@@ -87,11 +87,8 @@ const IverksattInnvilgetStønadsperiodeAlert = ({
 }) => {
     const { formatMessage } = useI18n({ messages: nb });
     const { sakstype } = useOutletContext<SøknadContext>();
-    if (iverksattInnvilgetStønadsperiode === null) {
-        return null;
-    }
 
-    if (!skalViseStønadsperiodevarsel(iverksattInnvilgetStønadsperiode)) {
+    if (iverksattInnvilgetStønadsperiode === null || !skalViseStønadsperiodevarsel(iverksattInnvilgetStønadsperiode)) {
         return null;
     }
 
