@@ -38,7 +38,13 @@ export function useAsyncActionCreator<Params, Returned>(
     () => void,
 ] {
     const [apiResult, setApiResult] = useState<ApiResult<Returned>>(RemoteData.initial);
+    const apiResultRef = useRef(apiResult);
     const dispatch = useAppDispatch();
+
+    const updateApiResult = useCallback((result: ApiResult<Returned>) => {
+        apiResultRef.current = result;
+        setApiResult(result);
+    }, []);
 
     const callFn = useCallback(
         async (
@@ -46,32 +52,34 @@ export function useAsyncActionCreator<Params, Returned>(
             onSuccess?: (result: Returned) => void | Promise<void>,
             onFailure?: (error: ApiError) => void | Promise<void>,
         ) => {
-            if (!RemoteData.isPending(apiResult)) {
-                setApiResult(RemoteData.pending);
+            if (!RemoteData.isPending(apiResultRef.current)) {
+                updateApiResult(RemoteData.pending);
 
                 //Casten her kan kanskje føre til noen problemer. Ny oppdateringer av redux-toolkit 2.6.1 krever at args må være Params & undefined.
                 //Noe som ikke gir veldig mye mening siden den ikke kan være definert og ikke definert. Noe underlig 'under the hood' fører til denne typen.
                 const action = await dispatch(actionCreator(args as Params & undefined));
 
                 if (actionCreator.fulfilled.match(action)) {
-                    setApiResult(RemoteData.success(action.payload));
+                    updateApiResult(RemoteData.success(action.payload));
                     await onSuccess?.(action.payload);
                     return 'ok';
                 } else {
                     //vi forventer vel alltid en payload?
-                    setApiResult(RemoteData.failure(action.payload!));
+                    updateApiResult(RemoteData.failure(action.payload!));
                     await onFailure?.(action.payload!);
                     return 'error';
                 }
             }
             return void 0;
         },
-        [apiResult, actionCreator],
+        [actionCreator, dispatch, updateApiResult],
     );
 
     const resetToInitial = useCallback(() => {
-        setApiResult(RemoteData.initial);
-    }, [setApiResult]);
+        if (!RemoteData.isPending(apiResultRef.current)) {
+            updateApiResult(RemoteData.initial);
+        }
+    }, [updateApiResult]);
 
     return [apiResult, callFn, resetToInitial];
 }
