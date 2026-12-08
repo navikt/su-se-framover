@@ -151,7 +151,7 @@ const Virkningstidspunkt = (
 
     useEffect(() => {
         resetVirkApi();
-    }, [props.behandling, form.watch('periode.fraOgMed')]);
+    }, [props.behandling]);
 
     return (
         <>
