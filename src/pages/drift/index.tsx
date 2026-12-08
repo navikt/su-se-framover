@@ -46,7 +46,6 @@ import Fradragssjekk from './components/fradragssjekk/Fradragssjekk';
 import SupstønadHistorisk from './components/historisk/SupstønadHistorisk';
 import JobbOversikt from './components/jobber/JobbOversikt';
 import Personhendelser from './components/personhendelser/Personhendelser';
-import ResendStatistikk from './components/ResendStatistikk.tsx';
 import Gregulering from './components/regulering/G-regulering';
 import { SøknadTabellDrift } from './components/SøknadTabell';
 import Stønadsmottakere from './components/stønadsmottakere/Stønadsmottakere';
@@ -218,7 +217,6 @@ const Drift = () => {
                                     </Button>
                                     <SakStatistikk />
                                     <StønadStatistikk />
-                                    <ResendStatistikk />
                                     <Stønadsmottakere />
                                     <ErstattSakStatistikk />
                                     <UlfApiDrift />
