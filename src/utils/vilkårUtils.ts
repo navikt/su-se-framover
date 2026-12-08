@@ -378,7 +378,7 @@ export const formueFelterMedAvvikFraSøknad = (
         [
             'verdiEiendommer',
             harVurderingAvvikFraBrukersSvar(
-                søknadsFormue?.verdiPåEiendom ?? 0,
+                (søknadsFormue?.verdiPåEiendom ?? 0) + (søknadsFormue?.verdiPåBoligIUtlandet ?? 0),
                 oppgitteVurderinger.map((v) => Number(v.verdiEiendommer)),
             ),
         ],
