@@ -92,11 +92,6 @@ export async function lagreKlagebrevFritekst(arg: {
     return apiClient({
         url: `/saker/${arg.sakId}/klager/${arg.klageId}/brev/fritekst`,
         method: 'POST',
-        request: {
-            headers: new Headers({
-                'Content-Type': 'application/json',
-            }),
-        },
         body: {
             fritekst: arg.fritekst,
         },
