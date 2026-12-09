@@ -30,6 +30,7 @@ const Navigasjonsknapper = (props: {
     const navigate = useNavigate();
     const { formatMessage } = useI18n({ messages });
     const [knappTrykket, setKnappTrykket] = useState<'neste' | 'avslutt' | undefined>(undefined);
+    const lagrer = !!(props.neste?.loading || props.fortsettSenere?.loading);
 
     const Tilbake = () => {
         const { tilbake } = props;
@@ -55,6 +56,7 @@ const Navigasjonsknapper = (props: {
                         }}
                         type="button"
                         loading={props.fortsettSenere?.loading ?? (knappTrykket === 'avslutt' && props.neste?.loading)}
+                        disabled={lagrer}
                     >
                         {props.fortsettSenere?.tekst ?? formatMessage('knapp.lagreOgfortsettSenere')}
                     </Button>
@@ -67,8 +69,8 @@ const Navigasjonsknapper = (props: {
                         props.neste?.onClick?.();
                     }}
                     type={props.neste?.onClick ? 'button' : 'submit'}
-                    loading={knappTrykket === 'neste' && props.neste?.loading}
-                    disabled={props.neste?.disabled}
+                    loading={knappTrykket !== 'avslutt' && props.neste?.loading}
+                    disabled={props.neste?.disabled || lagrer}
                 >
                     {props.neste?.tekst ? props.neste?.tekst : formatMessage('knapp.neste')}
                 </Button>
