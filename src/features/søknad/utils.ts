@@ -118,6 +118,11 @@ const toFormue = (formue: SøknadState['formue']) => {
         verdiPåEiendom: formue.eierMerEnnEnBolig ? Number(formue.verdiPåEiendom) : null,
         eiendomBrukesTil: formue.eierMerEnnEnBolig ? formue.eiendomBrukesTil : null,
 
+        harBoligIUtlandet: formue.harBoligIUtlandet,
+        boligIUtlandetLand: formue.harBoligIUtlandet ? formue.boligIUtlandetLand : null,
+        verdiPåBoligIUtlandet: formue.harBoligIUtlandet ? Number(formue.verdiPåBoligIUtlandet) : null,
+        boligIUtlandetBrukesTil: formue.harBoligIUtlandet ? formue.boligIUtlandetBrukesTil : null,
+
         kjøretøy: formue.kjøretøy.map((p) => ({ ...p, verdiPåKjøretøy: Number(p.verdiPåKjøretøy) })),
 
         innskuddsBeløp: formue.harInnskuddPåKonto ? Number(formue.innskuddsBeløp) : null,

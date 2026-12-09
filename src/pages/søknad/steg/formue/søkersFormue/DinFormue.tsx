@@ -221,6 +221,75 @@ const DinFormue = (props: { forrigeUrl: string; nesteUrl: string; avbrytUrl: str
                         />
                     </>
                 )}
+                <Controller
+                    control={form.control}
+                    name="harBoligIUtlandet"
+                    render={({ field, fieldState }) => (
+                        <BooleanRadioGroup
+                            legend={formatMessage('eiendom.harBoligIUtlandet')}
+                            error={fieldState.error?.message}
+                            {...field}
+                            onChange={(val) => {
+                                field.onChange(val);
+                                setFieldsToNull([
+                                    'boligIUtlandetLand',
+                                    'verdiPåBoligIUtlandet',
+                                    'boligIUtlandetBrukesTil',
+                                ]);
+                            }}
+                        />
+                    )}
+                />
+                {form.watch('harBoligIUtlandet') && (
+                    <>
+                        <Controller
+                            control={form.control}
+                            name="boligIUtlandetLand"
+                            render={({ field, fieldState }) => (
+                                <TextField
+                                    id="boligIUtlandetLand"
+                                    className={sharedStyles.narrow}
+                                    label={formatMessage('eiendom.boligIUtlandetLand')}
+                                    error={fieldState.error?.message}
+                                    autoComplete="off"
+                                    {...field}
+                                    value={field.value ?? ''}
+                                />
+                            )}
+                        />
+
+                        <Controller
+                            control={form.control}
+                            name="verdiPåBoligIUtlandet"
+                            render={({ field, fieldState }) => (
+                                <TextField
+                                    id="verdiPåBoligIUtlandet"
+                                    className={sharedStyles.narrow}
+                                    label={formatMessage('eiendom.verdiPåBoligIUtlandet')}
+                                    error={fieldState.error?.message}
+                                    autoComplete="off"
+                                    {...field}
+                                    value={field.value ?? ''}
+                                />
+                            )}
+                        />
+                        <Controller
+                            control={form.control}
+                            name="boligIUtlandetBrukesTil"
+                            render={({ field, fieldState }) => (
+                                <TextField
+                                    id="boligIUtlandetBrukesTil"
+                                    className={sharedStyles.narrow}
+                                    label={formatMessage('eiendom.boligIUtlandetBrukesTil')}
+                                    error={fieldState.error?.message}
+                                    autoComplete="off"
+                                    {...field}
+                                    value={field.value ?? ''}
+                                />
+                            )}
+                        />
+                    </>
+                )}
             </SøknadSpørsmålsgruppe>
             <SøknadSpørsmålsgruppe legend={formatMessage('legend.kjøretøy')}>
                 <Controller

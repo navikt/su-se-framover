@@ -245,7 +245,9 @@ const getInitialVerdierFraGrunnlagEllerSøknad = (
 ): FormuegrunnlagVerdierFormData => ({
     // TODO parse her?
     verdiIkkePrimærbolig: (verdier?.verdiIkkePrimærbolig ?? søknadsFormue?.verdiPåBolig ?? 0).toString(),
-    verdiEiendommer: (verdier?.verdiEiendommer ?? søknadsFormue?.verdiPåEiendom ?? 0).toString(),
+    verdiEiendommer: (
+        verdier?.verdiEiendommer ?? (søknadsFormue?.verdiPåEiendom ?? 0) + (søknadsFormue?.verdiPåBoligIUtlandet ?? 0)
+    ).toString(),
     verdiKjøretøy: verdier?.verdiKjøretøy?.toString() ?? (søknadsFormue?.kjøretøy?.length ? '' : 0).toString(),
     innskudd: (verdier?.innskudd ?? søknadsFormue?.innskuddsBeløp ?? 0).toString(),
     verdipapir: (verdier?.verdipapir ?? søknadsFormue?.verdipapirBeløp ?? 0).toString(),
