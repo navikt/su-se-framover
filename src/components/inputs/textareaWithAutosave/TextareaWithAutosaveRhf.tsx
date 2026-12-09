@@ -21,6 +21,7 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
         control: Control<U>;
         value: string;
         description?: string[];
+        readOnly?: boolean;
     };
     save: {
         handleSave: () => void;
@@ -46,7 +47,12 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
                     <Textarea
                         className={styles.textarea}
                         {...field}
+                        readOnly={props.textarea.readOnly}
                         onPaste={(e) => {
+                            if (props.textarea.readOnly) {
+                                return;
+                            }
+
                             e.preventDefault();
                             field.onChange(fjernOverflødigLinjeskift(e, field.value ?? ''));
                         }}

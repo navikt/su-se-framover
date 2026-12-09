@@ -29,7 +29,12 @@ import {
 import styles from './oppsummeringAvKlage.module.less';
 import oppsummeringMessages from './oppsummeringAvKlage-nb';
 
-const OppsummeringAvKlage = (props: { klage: Klage; klagensVedtak?: Vedtak }) => {
+const OppsummeringAvKlage = (props: {
+    klage: Klage;
+    klagensVedtak?: Vedtak;
+    førForhåndsvisning?: () => Promise<boolean>;
+    deaktiverForhåndsvisning?: boolean;
+}) => {
     const { formatMessage } = useI18n({ messages: oppsummeringMessages });
 
     const [brevStatus, hentBrev] = useBrevForhåndsvisning(pdfApi.hentBrevutkastForKlage);
@@ -105,7 +110,20 @@ const OppsummeringAvKlage = (props: { klage: Klage; klagensVedtak?: Vedtak }) =>
                                 <Button
                                     variant="secondary"
                                     loading={RemoteData.isPending(brevStatus)}
-                                    onClick={() => hentBrev({ sakId: props.klage.sakid, klageId: props.klage.id })}
+                                    onClick={async () => {
+                                        if (props.førForhåndsvisning) {
+                                            const lagret = await props.førForhåndsvisning();
+                                            if (!lagret) {
+                                                return;
+                                            }
+                                        }
+
+                                        hentBrev({
+                                            sakId: props.klage.sakid,
+                                            klageId: props.klage.id,
+                                        });
+                                    }}
+                                    disabled={props.deaktiverForhåndsvisning}
                                 >
                                     {formatMessage('knapp.seBrev')}
                                 </Button>
