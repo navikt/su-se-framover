@@ -10,4 +10,7 @@ export default {
 
     'knapp.bekreft': 'Bekreft',
     'knapp.tilbake': 'Tilbake',
+
+    'brev.avvisning.label': 'Fritekst til avvisningsbrev',
+    'brev.oversendelse.label': 'Fritekst til oversendelsesbrev til KA',
 };

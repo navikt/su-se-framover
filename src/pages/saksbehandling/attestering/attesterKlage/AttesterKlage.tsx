@@ -1,4 +1,5 @@
 import { Alert } from '@navikt/ds-react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AttesteringsForm from '~src/components/forms/attesteringForm/AttesteringsForm';
 import OppsummeringAvKlage from '~src/components/oppsummering/oppsummeringAvKlage/OppsummeringAvKlage';
@@ -27,6 +28,9 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
     const [oversendStatus, oversend] = useAsyncActionCreator(klageActions.oversend);
     const [avvisStatus, avvis] = useAsyncActionCreator(klageActions.iverksattAvvist);
     const [underkjennStatus, underkjenn] = useAsyncActionCreator(klageActions.underkjenn);
+    const [lagreFritekstStatus, lagreFritekst] = useAsyncActionCreator(klageActions.lagreKlagebrevFritekst);
+
+    const [fritekst, setFritekst] = useState(props.klage.fritekstTilBrev ?? '');
 
     if (!erKlageTilAttestering(props.klage)) {
         return (
@@ -101,8 +105,24 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
             <AttesteringsForm
                 behandlingsId={props.klage.id}
                 behandlingstype="KLAGE"
-                redigerbartBrev={false}
+                redigerbartBrev={true}
                 sakId={props.sakId}
+                klagebrev={{
+                    fritekst,
+                    onFritekstChange: setFritekst,
+                    lagre: async (tekst) => {
+                        const resultat = await lagreFritekst({
+                            sakId: props.sakId,
+                            klageId: props.klage.id,
+                            fritekst: tekst,
+                        });
+                        return resultat === 'ok';
+                    },
+                    status: lagreFritekstStatus,
+                    label: erKlageTilAttesteringAvvist(props.klage)
+                        ? formatMessage('brev.avvisning.label')
+                        : formatMessage('brev.oversendelse.label'),
+                }}
                 iverksett={{
                     fn: iverksettCallback().callback,
                     status: iverksettCallback().status,

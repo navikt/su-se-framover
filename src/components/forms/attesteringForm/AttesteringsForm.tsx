@@ -21,6 +21,7 @@ import * as Routes from '~src/lib/routes';
 import { Nullable } from '~src/lib/types';
 import yup from '~src/lib/validering';
 import { UnderkjennelseGrunn, UnderkjennelseGrunnBehandling } from '~src/types/Behandling';
+import { Klage } from '~src/types/Klage';
 import { UnderkjennelseGrunnTilbakekreving } from '~src/types/ManuellTilbakekrevingsbehandling';
 import { UnderkjennelseGrunnRegulering } from '~src/types/Regulering';
 import styles from './attesteringsForm.module.less';
@@ -85,6 +86,13 @@ interface Props {
     };
     onBeslutningChange?: (beslutning: Nullable<Beslutning>) => void;
     ekstraMottakerBrevtype?: Brevtype;
+    klagebrev?: {
+        fritekst: string;
+        onFritekstChange: (fritekst: string) => void;
+        lagre: (fritekst: string) => Promise<boolean>;
+        status: ApiResult<Klage>;
+        label: string;
+    };
 }
 
 export const AttesteringsForm = (props: Props) => {
@@ -93,7 +101,7 @@ export const AttesteringsForm = (props: Props) => {
     const { control, watch, handleSubmit, setValue, getValues } = useForm<AttesteringFormData>({
         resolver: yupResolver(schema),
         defaultValues: {
-            fritekst: '',
+            fritekst: props.klagebrev?.fritekst ?? '',
             beslutning: null,
             grunn: null,
             kommentar: null,
@@ -101,6 +109,22 @@ export const AttesteringsForm = (props: Props) => {
     });
 
     const [lagreFritekstStatus, lagreFritekst] = useApiCall(redigerFritekst);
+
+    const onFritekstChange = props.klagebrev?.onFritekstChange;
+
+    useEffect(() => {
+        if (!onFritekstChange) {
+            return;
+        }
+
+        const subscription = watch((values, { name }) => {
+            if (name === 'fritekst') {
+                onFritekstChange(values.fritekst ?? '');
+            }
+        });
+
+        return () => subscription.unsubscribe();
+    }, [watch, onFritekstChange]);
 
     const submitHandler = (data: AttesteringFormData) => {
         switch (data.beslutning) {
@@ -270,16 +294,23 @@ export const AttesteringsForm = (props: Props) => {
                                         <TextareaWithAutosaveRhf
                                             textarea={{
                                                 name: 'fritekst',
-                                                label: formatMessage('input.fritekst.label'),
+                                                label: props.klagebrev?.label ?? formatMessage('input.fritekst.label'),
                                                 control,
                                                 value: watch('fritekst') ?? '',
                                             }}
                                             save={{
-                                                handleSave: () => {
+                                                handleSave: async () => {
+                                                    const currentFritekst = getValues().fritekst ?? '';
+
+                                                    if (props.klagebrev) {
+                                                        await props.klagebrev.lagre(currentFritekst);
+                                                        return;
+                                                    }
+
                                                     if (!fritekstType) {
                                                         return;
                                                     }
-                                                    const currentFritekst = getValues().fritekst ?? '';
+
                                                     lagreFritekst({
                                                         referanseId: props.behandlingsId,
                                                         sakId: props.sakId,
@@ -287,7 +318,7 @@ export const AttesteringsForm = (props: Props) => {
                                                         fritekst: currentFritekst,
                                                     });
                                                 },
-                                                status: lagreFritekstStatus,
+                                                status: props.klagebrev?.status ?? lagreFritekstStatus,
                                             }}
                                         />
                                     )}
