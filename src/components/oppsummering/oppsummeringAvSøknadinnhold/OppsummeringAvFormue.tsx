@@ -23,8 +23,14 @@ const OppsummeringAvFormue = (props: { formue: { søkers: Formue; eps?: Nullable
             />
             <FormueTrippel
                 label={formatMessage('formue.verdiPåEiendom')}
-                søkersVerdi={props.formue.søkers.verdiPåEiendom ?? 0}
-                epsverdi={props.formue.eps ? (props.formue.eps?.verdiPåEiendom ?? 0) : null}
+                søkersVerdi={
+                    (props.formue.søkers.verdiPåEiendom ?? 0) + (props.formue.søkers.verdiPåBoligIUtlandet ?? 0)
+                }
+                epsverdi={
+                    props.formue.eps
+                        ? (props.formue.eps?.verdiPåEiendom ?? 0) + (props.formue.eps?.verdiPåBoligIUtlandet ?? 0)
+                        : null
+                }
             />
             {props.formue.søkers.kjøretøy?.map((kjøretøy) => (
                 <FormueTrippel

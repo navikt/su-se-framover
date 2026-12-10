@@ -87,12 +87,8 @@ const IverksattInnvilgetStønadsperiodeAlert = ({
 }) => {
     const { formatMessage } = useI18n({ messages: nb });
     const { sakstype } = useOutletContext<SøknadContext>();
-    if (iverksattInnvilgetStønadsperiode === null) {
-        return null;
-    }
 
-    //Skal skjule varselet siste to måneder i perioden siden det er innenfor da vi sender ut påminnelsesbrev
-    if (!isBefore(new Date(), subMonths(iverksattInnvilgetStønadsperiode.tilOgMed, 2))) {
+    if (iverksattInnvilgetStønadsperiode === null || !skalViseStønadsperiodevarsel(iverksattInnvilgetStønadsperiode)) {
         return null;
     }
 
@@ -186,7 +182,7 @@ const ÅpenSøknadVarsel = ({ alleredeÅpenSakInfo }: { alleredeÅpenSakInfo: Al
     );
 };
 
-const SakinfoAlertContainer = ({
+export const SakinfoAlertContainer = ({
     alleredeÅpenSakInfo,
     søkerAlder,
 }: {
@@ -200,8 +196,8 @@ const SakinfoAlertContainer = ({
         !visAldersvarsel &&
         !alleredeÅpenSakInfo.alder.harÅpenSøknad &&
         !alleredeÅpenSakInfo.uføre.harÅpenSøknad &&
-        alleredeÅpenSakInfo.alder.iverksattInnvilgetStønadsperiode === null &&
-        alleredeÅpenSakInfo.uføre.iverksattInnvilgetStønadsperiode === null
+        !skalViseStønadsperiodevarsel(alleredeÅpenSakInfo.alder.iverksattInnvilgetStønadsperiode) &&
+        !skalViseStønadsperiodevarsel(alleredeÅpenSakInfo.uføre.iverksattInnvilgetStønadsperiode)
     ) {
         return null;
     }
@@ -400,6 +396,14 @@ const Inngang = () => {
         </div>
     );
 };
+
+function skalViseStønadsperiodevarsel(periode: Nullable<Periode<string>>): boolean {
+    if (periode == null) {
+        return false;
+    }
+    //Skal skjule varselet siste to måneder i perioden siden det er innenfor da vi sender ut påminnelsesbrev
+    return isBefore(new Date(), subMonths(periode.tilOgMed, 2));
+}
 
 function skalViseAldersvarsel(alder: Nullable<number>, sakstype: Sakstype): boolean {
     if (alder == null) {
