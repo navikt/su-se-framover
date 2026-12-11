@@ -47,7 +47,7 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
     }, []);
 
     const lagreKlagebrev = async (): Promise<boolean> => {
-        while (true) {
+        while (pågåendeLagring.current !== null || lagretFritekst.current !== sisteFritekst.current) {
             if (harLagringskonflikt.current) {
                 return false;
             }
@@ -98,6 +98,7 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
                 return false;
             }
         }
+        return !harLagringskonflikt.current;
     };
 
     if (!erKlageTilAttestering(props.klage)) {
