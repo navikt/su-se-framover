@@ -1,0 +1,60 @@
+name: Deploy demo to dev-gcp
+
+on:
+    workflow_dispatch:
+
+permissions: {}
+
+jobs:
+    build-demo:
+        runs-on: ubuntu-latest
+        outputs:
+            image: ${{ steps.docker-build-push.outputs.image }}
+        permissions:
+            contents: read
+            packages: write
+            id-token: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v7.1.0
+              with:
+                  node-version: '26.13.1'
+            - name: Ensure npm has release-age exclusion support
+              run: npm i -g npm@11.18.0
+            - run: npm ci --min-release-age 20 --ignore-scripts
+            - run: npm ci --min-release-age 20 --ignore-scripts --prefix server
+            - run: npm run lint
+            - run: npm run typecheck
+            - run: npm run build -- --config vite.demo.config.ts
+            - run: npm run build:server
+            - uses: nais/docker-build-push@v0
+              id: docker-build-push
+              with:
+                  docker_context: .
+                  dockerfile: Dockerfile.demo
+                  team: supstonad
+                  salsa: true
+                  image_suffix: demo
+    deploy-demo:
+        needs: build-demo
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: nais/setup@v1
+              with:
+                  team: supstonad
+            - name: Deploy demo to dev-gcp
+              env:
+                  IMAGE: ${{ needs.build-demo.outputs.image }}
+              run: |
+                  nais apply .nais/demo-gcp.yaml \
+                    --environment dev-gcp \
+                    --set spec.image="$IMAGE" \
+                    --wait

@@ -1,5 +1,6 @@
 import { v4 as uuid } from 'uuid';
 
+import { apiFetch } from '~src/api/apiFetch';
 import { ApiErrorCode } from '~src/components/apiErrorAlert/apiErrorCode';
 import { BackendValideringsfeil } from '~src/pages/søknad/steg/oppsummering/backendValidationUtils.ts';
 import { LOGIN_REQUIRED_HEADER, LOGIN_URL } from './authUrl';
@@ -50,7 +51,7 @@ export default async function apiClient<TSuccess>(arg: {
 
     headers.append('X-Correlation-ID', correlationId);
 
-    const res = await fetch(`/api/${arg.url.startsWith('/') ? arg.url.slice(1) : arg.url}`, {
+    const res = await apiFetch(`/api/${arg.url.startsWith('/') ? arg.url.slice(1) : arg.url}`, {
         ...arg.request,
         method: arg.method,
         headers: headers,
