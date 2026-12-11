@@ -1,13 +1,13 @@
 import path from 'path';
 
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type UserConfig } from 'vite';
 
 // https://vitejs.dev/config/
-export default defineConfig({
+const config = {
     plugins: [react()],
     build: {
-        rollupOptions: {
+        rolldownOptions: {
             input: {
                 app: './index.html',
             },
@@ -52,4 +52,27 @@ export default defineConfig({
         middlewareMode: false,
     },
     root: './src/',
+} satisfies UserConfig;
+
+export default defineConfig(({ mode }) => {
+    if (mode !== 'demo') {
+        return config;
+    }
+    return {
+        ...config,
+        base: '/supplerende-stonad/',
+        build: {
+            rolldownOptions: { input: { app: './demo.html' } },
+            outDir: './demo/dist',
+        },
+        resolve: {
+            ...config.resolve,
+            alias: {
+                ...config.resolve.alias,
+                '~src/api/apiFetch': path.resolve(import.meta.dirname, './src/demo/demoApiFetch.ts'),
+            },
+        },
+        server: { ...config.server, proxy: undefined },
+        publicDir: false,
+    };
 });

@@ -1,0 +1,10 @@
+@import '@styles/variables.less';
+
+.innhold {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(@container-md + 2 * @spacing-l);
+    padding: var(--a-spacing-6) @spacing-s @spacing-s;
+    padding-inline: clamp(@spacing-s, 4vw, @spacing-l);
+    background-color: @navBakgrunn;
+}

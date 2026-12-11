@@ -188,6 +188,31 @@ I tillegg trenger Wonderwall (docker-compose) en krypteringsnøkkel for session-
 WONDERWALL_ENCRYPTION_KEY=<output fra openssl rand -base64 32>
 ```
 
+## Opplæringsdemo for veiledere
+
+Demoen åpner den vanlige skjemavelgeren for veiledere på `/soknad/`, uten
+toppmeny. Der kan de øve på å fylle ut og sende inn søknad for alder eller
+uføre og kontrollnotat. Øvingsnumrene står under innholdet.
+Innsending gir en øvingskvittering, uten utskrift eller journalføring.
+
+Demoen har eget image og egen Nais-app i `dev-gcp`. GitHub Actions-workflowen
+«Deploy demo to dev-gcp» ruller den ut manuelt til
+https://demo.ekstern.dev.nav.no/supplerende-stonad.
+Demoen er åpen uten innlogging og har ingen ruter for saksbehandling eller
+drift. Den statiske serveren har ingen proxy eller tilgang til
+`su-se-bakover`. Personoppslag og innsending simuleres i nettleseren.
+
+Kjør demoen lokalt med de vanlige prosjektavhengighetene installert:
+
+```sh
+npm run build -- --mode demo
+npm run build:server
+node server/dist/demo.js
+```
+
+Åpne http://localhost:8080/supplerende-stonad. Demoen trenger ikke
+Wonderwall, Docker Compose eller en backend.
+
 ## Bygge prod-versjon
 
 ### Frontend
