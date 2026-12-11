@@ -84,6 +84,20 @@ export async function lagreAvvistFritekst(arg: {
     });
 }
 
+export async function lagreKlagebrevFritekst(arg: {
+    sakId: string;
+    klageId: string;
+    fritekst: string;
+}): Promise<ApiClientResult<Klage>> {
+    return apiClient({
+        url: `/saker/${arg.sakId}/klager/${arg.klageId}/brev/fritekst`,
+        method: 'POST',
+        body: {
+            fritekst: arg.fritekst,
+        },
+    });
+}
+
 export async function sendTilAttestering(arg: { sakId: string; klageId: string }): Promise<ApiClientResult<Klage>> {
     return apiClient({
         url: `/saker/${arg.sakId}/klager/${arg.klageId}/tilAttestering`,
