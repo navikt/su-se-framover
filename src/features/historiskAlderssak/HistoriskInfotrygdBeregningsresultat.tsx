@@ -132,10 +132,27 @@ const HistoriskInfotrygdBeregningsresultat = ({ grunnlag, beregning }: Props) =>
                                                             <li key={`${fradrag.type}-${index}`}>
                                                                 {fradrag.type}
                                                                 {fradrag.beskrivelse ? ` (${fradrag.beskrivelse})` : ''}
-                                                                : {formatCurrency(fradrag.månedsbeløp)}{' '}
+                                                                : {fradrag.utenlandskInntekt && 'Grunnlag i kroner: '}
+                                                                {formatCurrency(fradrag.månedsbeløp)}{' '}
                                                                 {fradrag.tilhører === 'EPS'
                                                                     ? '(ektefellen)'
                                                                     : '(brukeren)'}
+                                                                {fradrag.utenlandskInntekt && (
+                                                                    <>
+                                                                        <br />
+                                                                        Utenlandsk månedsbeløp:{' '}
+                                                                        {fradrag.utenlandskInntekt.beløpIUtenlandskValuta.toLocaleString(
+                                                                            'nb-NO',
+                                                                        )}{' '}
+                                                                        {fradrag.utenlandskInntekt.valuta}. Registrert
+                                                                        valutakurs:{' '}
+                                                                        {fradrag.utenlandskInntekt.kurs.toLocaleString(
+                                                                            'nb-NO',
+                                                                            { maximumSignificantDigits: 17 },
+                                                                        )}{' '}
+                                                                        kroner per enhet.
+                                                                    </>
+                                                                )}
                                                             </li>
                                                         ))}
                                                     </ul>
