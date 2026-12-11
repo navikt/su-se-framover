@@ -89,24 +89,18 @@ interface Props {
     klagebrev?: {
         fritekst: string;
         onFritekstChange: (fritekst: string) => void;
-        lagre: (fritekst: string) => Promise<boolean>;
+        lagre: () => Promise<boolean>;
         status: ApiResult<Klage>;
         label: string;
         onBekreftelseChange: (pågår: boolean) => void;
+        bekreftelsePågår: boolean;
     };
 }
 
 export const AttesteringsForm = (props: Props) => {
     const { formatMessage } = useI18n({ messages });
 
-    const {
-        control,
-        watch,
-        handleSubmit,
-        setValue,
-        getValues,
-        formState: { isSubmitting },
-    } = useForm<AttesteringFormData>({
+    const { control, watch, handleSubmit, setValue, getValues } = useForm<AttesteringFormData>({
         resolver: yupResolver(schema),
         defaultValues: {
             fritekst: props.klagebrev?.fritekst ?? '',
@@ -115,31 +109,22 @@ export const AttesteringsForm = (props: Props) => {
             kommentar: null,
         },
     });
-    const låsKlagebrev = Boolean(props.klagebrev) && isSubmitting;
+    const låsKlagebrev = props.klagebrev?.bekreftelsePågår ?? false;
 
     const [lagreFritekstStatus, lagreFritekst] = useApiCall(redigerFritekst);
 
     const onFritekstChange = props.klagebrev?.onFritekstChange;
+    const fritekst = watch('fritekst');
 
     useEffect(() => {
-        if (!onFritekstChange) {
-            return;
-        }
-
-        const subscription = watch((values, { name }) => {
-            if (name === 'fritekst') {
-                onFritekstChange(values.fritekst ?? '');
-            }
-        });
-
-        return () => subscription.unsubscribe();
-    }, [watch, onFritekstChange]);
+        onFritekstChange?.(fritekst ?? '');
+    }, [fritekst, onFritekstChange]);
 
     const bekreftelsePågår = useRef(false);
 
     const submitHandler = async (data: AttesteringFormData) => {
         if (props.klagebrev) {
-            const lagret = await props.klagebrev.lagre(data.fritekst);
+            const lagret = await props.klagebrev.lagre();
             if (!lagret) {
                 return;
             }
@@ -273,7 +258,7 @@ export const AttesteringsForm = (props: Props) => {
                         </LinkAsButton>
                         <Button
                             loading={
-                                (Boolean(props.klagebrev) && isSubmitting) ||
+                                låsKlagebrev ||
                                 RemoteData.isPending(props.iverksett.status) ||
                                 RemoteData.isPending(props.underkjenn.status)
                             }
@@ -304,7 +289,7 @@ export const AttesteringsForm = (props: Props) => {
                             className={styles.knapper}
                             onClick={async () => {
                                 if (props.klagebrev) {
-                                    const lagret = await props.klagebrev.lagre(getValues('fritekst'));
+                                    const lagret = await props.klagebrev.lagre();
                                     if (!lagret) {
                                         return;
                                     }
@@ -349,10 +334,8 @@ export const AttesteringsForm = (props: Props) => {
                                             }}
                                             save={{
                                                 handleSave: async () => {
-                                                    const currentFritekst = getValues().fritekst ?? '';
-
                                                     if (props.klagebrev) {
-                                                        await props.klagebrev.lagre(currentFritekst);
+                                                        await props.klagebrev.lagre();
                                                         return;
                                                     }
 
@@ -364,7 +347,7 @@ export const AttesteringsForm = (props: Props) => {
                                                         referanseId: props.behandlingsId,
                                                         sakId: props.sakId,
                                                         type: fritekstType,
-                                                        fritekst: currentFritekst,
+                                                        fritekst: getValues('fritekst') ?? '',
                                                     });
                                                 },
                                                 status: props.klagebrev?.status ?? lagreFritekstStatus,

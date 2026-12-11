@@ -33,16 +33,15 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
     const [underkjennStatus, underkjenn] = useAsyncActionCreator(klageActions.underkjenn);
     const dispatch = useAppDispatch();
     const [lagreFritekstStatus, setLagreFritekstStatus] = useState<ApiResult<Klage>>(RemoteData.initial);
-    const [fritekst, setFritekst] = useState(props.klage.fritekstTilBrev ?? '');
+    const starttekst = props.klage.fritekstTilBrev ?? '';
     const [bekreftelsePågår, setBekreftelsePågår] = useState(false);
 
-    const sisteFritekst = useRef(fritekst);
-    const lagretFritekst = useRef(fritekst);
+    const sisteFritekst = useRef(starttekst);
+    const lagretFritekst = useRef(starttekst);
     const pågåendeLagring = useRef<Promise<boolean> | null>(null);
 
     const oppdaterFritekst = useCallback((tekst: string) => {
         sisteFritekst.current = tekst;
-        setFritekst(tekst);
     }, []);
 
     const lagreKlagebrev = async (): Promise<boolean> => {
@@ -170,13 +169,14 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
                 redigerbartBrev={true}
                 sakId={props.sakId}
                 klagebrev={{
-                    fritekst,
+                    fritekst: starttekst,
                     onFritekstChange: oppdaterFritekst,
                     lagre: lagreKlagebrev,
                     status: lagreFritekstStatus,
                     label: erKlageTilAttesteringAvvist(props.klage)
                         ? formatMessage('brev.avvisning.label')
                         : formatMessage('brev.oversendelse.label'),
+                    bekreftelsePågår,
                     onBekreftelseChange: setBekreftelsePågår,
                 }}
                 iverksett={{
