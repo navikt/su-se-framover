@@ -27,7 +27,7 @@ jobs:
             - run: npm ci --min-release-age 20 --ignore-scripts --prefix server
             - run: npm run lint
             - run: npm run typecheck
-            - run: npm run build -- --mode demo
+            - run: npm run build -- --config vite.demo.config.ts
             - run: npm run build:server
             - uses: nais/docker-build-push@v0
               id: docker-build-push

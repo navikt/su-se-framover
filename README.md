@@ -202,10 +202,21 @@ Demoen er åpen uten innlogging og har ingen ruter for saksbehandling eller
 drift. Den statiske serveren har ingen proxy eller tilgang til
 `su-se-bakover`. Personoppslag og innsending simuleres i nettleseren.
 
+Begge bygg bruker samme `apiClient.ts`. Klienten importerer `apiFetch` fra
+`~src/api/apiFetch`. Det er Vite som velger hvilken fil importen hentes fra:
+
+- `npm run build` bruker `vite.config.ts`, som ikke har noe alias for denne
+  importen. Vite henter `apiFetch` fra `src/api/apiFetch.ts`, som kaller
+  nettleserens `fetch`.
+- `npm run build -- --config vite.demo.config.ts` bruker aliaset i
+  `vite.demo.config.ts`. Vite henter `apiFetch` fra `src/demo/demoApiFetch.ts`,
+  som eksporterer `svarMedØvingsdata` under det navnet. Funksjonen lager
+  øvingssvar i nettleseren uten å sende skjemadata over nettverket.
+
 Kjør demoen lokalt med de vanlige prosjektavhengighetene installert:
 
 ```sh
-npm run build -- --mode demo
+npm run build -- --config vite.demo.config.ts
 npm run build:server
 node server/dist/demo.js
 ```
