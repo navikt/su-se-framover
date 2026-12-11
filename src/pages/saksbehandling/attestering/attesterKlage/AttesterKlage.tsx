@@ -2,6 +2,7 @@ import * as RemoteData from '@devexperts/remote-data-ts';
 import { Alert } from '@navikt/ds-react';
 import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ApiErrorCode } from '~src/components/apiErrorAlert/apiErrorCode.ts';
 import AttesteringsForm from '~src/components/forms/attesteringForm/AttesteringsForm';
 import OppsummeringAvKlage from '~src/components/oppsummering/oppsummeringAvKlage/OppsummeringAvKlage';
 import * as klageActions from '~src/features/klage/klageActions';
@@ -39,6 +40,7 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
     const sisteFritekst = useRef(starttekst);
     const lagretFritekst = useRef(starttekst);
     const pågåendeLagring = useRef<Promise<boolean> | null>(null);
+    const harLagringskonflikt = useRef(false);
 
     const oppdaterFritekst = useCallback((tekst: string) => {
         sisteFritekst.current = tekst;
@@ -46,6 +48,10 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
 
     const lagreKlagebrev = async (): Promise<boolean> => {
         while (true) {
+            if (harLagringskonflikt.current) {
+                return false;
+            }
+
             if (pågåendeLagring.current) {
                 const lagret = await pågåendeLagring.current;
                 if (!lagret) {
@@ -72,6 +78,10 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
                     lagretFritekst.current = tekst;
                     setLagreFritekstStatus(RemoteData.success(action.payload));
                     return true;
+                }
+
+                if (action.payload?.body.code === ApiErrorCode.KLAGEN_ER_ENDRET) {
+                    harLagringskonflikt.current = true;
                 }
 
                 setLagreFritekstStatus(simpleRejectedActionToRemoteData(action));

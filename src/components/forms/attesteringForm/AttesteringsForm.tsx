@@ -273,6 +273,10 @@ export const AttesteringsForm = (props: Props) => {
                         {RemoteData.isFailure(props.underkjenn.status) && (
                             <ApiErrorAlert error={props.underkjenn.status.error} />
                         )}
+
+                        {props.klagebrev && !showInput && RemoteData.isFailure(props.klagebrev.status) && (
+                            <ApiErrorAlert error={props.klagebrev.status.error} />
+                        )}
                     </div>
                 </form>
             </Oppsummeringspanel>

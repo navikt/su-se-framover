@@ -163,8 +163,11 @@ const messages: { [key in ApiErrorCode]: string } = {
     [ApiErrorCode.KAN_IKKE_OPPDATERE_REVURDERING_SOM_ER_FORHÅNDSVARSLET]:
         'Kan ikke oppdatere en revurdering som er forhåndsvarslet',
     [ApiErrorCode.KAN_IKKE_REGULERE_STANSET_SAK]: 'Kan ikke regulere en stanset sak',
-    [ApiErrorCode.KAN_IKKE_STANSE_OPPHØRTE_UTBETALINGER]: 'Kan ikke stanste opphørte utbetalinger',
+    [ApiErrorCode.KAN_IKKE_STANSE_OPPHØRTE_UTBETALINGER]: 'Kan ikke stanse opphørte utbetalinger',
     [ApiErrorCode.KAN_IKKE_VELGE_BÅDE_OMGJØR_OG_OPPRETTHOLD]: 'Kan ikke velge både omgjør og oppretthold',
+    [ApiErrorCode.KLAGEN_ER_ENDRET]:
+        'Klagen er endret. Brevteksten ble ikke lagret. Kopier rettelsene dine før du laster siden på nytt.',
+    [ApiErrorCode.KUNNE_IKKE_UTBETALE]: 'Kunne ikke utbetale',
     [ApiErrorCode.KONTROLLSIMULERING_ULIK_SAKSBEHANDLERS_SIMULERING]:
         'Kontrollsimuleringen er ulik saksbehandlers simulering. Et klassisk eksempel er at en måned har blitt utbetalt etter saksbehandler simulerte. Underkjenn, slik at saksbehandler kan simulere på nytt.',
     [ApiErrorCode.KRAVGRUNNLAG_SAMSVARER_IKKE_MED_VURDERINGER]:
@@ -195,7 +198,6 @@ const messages: { [key in ApiErrorCode]: string } = {
     [ApiErrorCode.KUNNE_IKKE_OPPRETTE_REVURDERING_FOR_STANS]: 'Kunne ikke opprette revurdering for stans',
     [ApiErrorCode.KUNNE_IKKE_OVERSENDE_TIL_KLAGEINSTANS]: 'Kunne ikke oversende klagen til klageinstansen (Kabal)',
     [ApiErrorCode.KUNNE_IKKE_SLÅ_OPP_EPS]: 'Kunne ikke slå opp ektefelle eller samboer i PDL',
-    [ApiErrorCode.KUNNE_IKKE_UTBETALE]: 'Kunne ikke utbetale',
 
     //M
     [ApiErrorCode.MANGLER_BEGRUNNELSE]: 'Mangler begrunnelse',
