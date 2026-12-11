@@ -80,15 +80,12 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
 
             pågåendeLagring.current = lagring;
 
-            try {
-                const lagret = await lagring;
-                if (!lagret) {
-                    return false;
-                }
-            } finally {
-                if (pågåendeLagring.current === lagring) {
-                    pågåendeLagring.current = null;
-                }
+            const lagret = await lagring.finally(() => {
+                pågåendeLagring.current = null;
+            });
+
+            if (!lagret) {
+                return false;
             }
         }
     };
