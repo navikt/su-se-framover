@@ -416,6 +416,7 @@ export interface FradragssjekkOpprettetOppgave {
     sakId: string;
     saksnummer: number;
     oppgaveId: string;
+    fradragstyper: string[];
 }
 
 export interface FradragssjekkDriftResultat {
@@ -430,7 +431,17 @@ export interface FradragssjekkDriftResultat {
     feilmelding: string | null;
 }
 
-export async function hentSisteFradragssjekkResultat(): Promise<ApiClientResult<FradragssjekkDriftResultat>> {
+export interface FradragssjekkOppgaverForMåned {
+    månedFraOgMed: string;
+    opprettedeOppgaver: FradragssjekkOpprettetOppgave[];
+}
+
+export interface FradragssjekkDriftoversikt {
+    sisteKjøring: FradragssjekkDriftResultat | null;
+    oppgaverForMåned: FradragssjekkOppgaverForMåned;
+}
+
+export async function hentFradragssjekkDriftoversikt(): Promise<ApiClientResult<FradragssjekkDriftoversikt>> {
     return apiClient({
         url: `/drift/fradragssjekk/resultat`,
         method: 'GET',
