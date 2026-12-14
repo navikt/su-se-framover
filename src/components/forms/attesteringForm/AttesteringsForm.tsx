@@ -113,13 +113,6 @@ export const AttesteringsForm = (props: Props) => {
 
     const [lagreFritekstStatus, lagreFritekst] = useApiCall(redigerFritekst);
 
-    const onFritekstChange = props.klagebrev?.onFritekstChange;
-    const fritekst = watch('fritekst');
-
-    useEffect(() => {
-        onFritekstChange?.(fritekst ?? '');
-    }, [fritekst, onFritekstChange]);
-
     const bekreftelsePågår = useRef(false);
 
     const submitHandler = async (data: AttesteringFormData) => {
@@ -354,6 +347,7 @@ export const AttesteringsForm = (props: Props) => {
                                                 control,
                                                 value: watch('fritekst') ?? '',
                                                 readOnly: låsKlagebrev,
+                                                onChange: props.klagebrev?.onFritekstChange,
                                             }}
                                             save={{
                                                 handleSave: handleLagreFritekst,
