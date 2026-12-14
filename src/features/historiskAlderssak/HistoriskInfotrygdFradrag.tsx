@@ -1,4 +1,5 @@
 import { Box, Button, Checkbox, HStack, Select, TextField, VStack } from '@navikt/ds-react';
+import { currencies } from 'country-data-list';
 
 import { VelgbareFradragskategorier } from '~src/types/Fradrag';
 import {
@@ -29,15 +30,17 @@ const HistoriskInfotrygdFradrag = ({ fradrag, kanRedigeres, onOppdatert, onFjern
                         </option>
                     ))}
                 </Select>
-                <TextField
-                    label="Månedsbeløp"
-                    inputMode="decimal"
-                    value={fradrag.månedsbeløp}
-                    readOnly={!kanRedigeres}
-                    onChange={(event) =>
-                        onOppdatert((verdi) => ({ ...verdi, månedsbeløp: Number(event.target.value) }))
-                    }
-                />
+                {!fradrag.utenlandskInntekt && (
+                    <TextField
+                        label="Månedsbeløp i kroner"
+                        inputMode="decimal"
+                        value={fradrag.månedsbeløp}
+                        readOnly={!kanRedigeres}
+                        onChange={(event) =>
+                            onOppdatert((verdi) => ({ ...verdi, månedsbeløp: Number(event.target.value) }))
+                        }
+                    />
+                )}
                 <Select
                     label="Tilhører"
                     value={fradrag.tilhører}
@@ -78,7 +81,7 @@ const HistoriskInfotrygdFradrag = ({ fradrag, kanRedigeres, onOppdatert, onFjern
             {fradrag.utenlandskInntekt && (
                 <HStack gap="4" wrap>
                     <TextField
-                        label="Beløp i utenlandsk valuta"
+                        label="Månedsbeløp i utenlandsk valuta"
                         inputMode="decimal"
                         value={fradrag.utenlandskInntekt.beløpIUtenlandskValuta}
                         readOnly={!kanRedigeres}
@@ -96,7 +99,7 @@ const HistoriskInfotrygdFradrag = ({ fradrag, kanRedigeres, onOppdatert, onFjern
                             )
                         }
                     />
-                    <TextField
+                    <Select
                         label="Valuta"
                         value={fradrag.utenlandskInntekt.valuta}
                         readOnly={!kanRedigeres}
@@ -113,9 +116,21 @@ const HistoriskInfotrygdFradrag = ({ fradrag, kanRedigeres, onOppdatert, onFjern
                                     : verdi,
                             )
                         }
-                    />
+                    >
+                        <option value="" disabled>
+                            Velg valuta
+                        </option>
+                        {currencies.all.map((valuta) => (
+                            <option key={valuta.number} value={valuta.code}>
+                                {valuta.code}
+                            </option>
+                        ))}
+                    </Select>
                     <TextField
-                        label="Kurs"
+                        label="Valutakurs"
+                        description="Kroner per én enhet utenlandsk valuta."
+                        type="number"
+                        step="any"
                         inputMode="decimal"
                         value={fradrag.utenlandskInntekt.kurs}
                         readOnly={!kanRedigeres}
