@@ -1,6 +1,10 @@
 apiVersion: nais.io/v1alpha1
 kind: Application
 metadata:
+  annotations:
+    haproxy.org/rate-limit-period: "1m"
+    haproxy.org/rate-limit-requests: "60"
+    haproxy.org/rate-limit-status-code: "429"
   name: su-se-framover-demo
   namespace: supstonad
   labels:
