@@ -1,7 +1,7 @@
 import * as RemoteData from '@devexperts/remote-data-ts';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Alert, Button, Loader, Radio, RadioGroup } from '@navikt/ds-react';
-import { useEffect, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { FritekstTyper, hentFritekst, redigerFritekst } from '~src/api/fritekstApi.ts';
 import { Brevtype } from '~src/api/mottakerClient.ts';
@@ -139,6 +139,24 @@ export const AttesteringsForm = (props: Props) => {
         }
     };
 
+    const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        if (props.klagebrev && bekreftelsePågår.current) {
+            return;
+        }
+
+        bekreftelsePågår.current = true;
+        props.klagebrev?.onBekreftelseChange(true);
+
+        try {
+            await handleSubmit(submitHandler)(event);
+        } finally {
+            bekreftelsePågår.current = false;
+            props.klagebrev?.onBekreftelseChange(false);
+        }
+    };
+
     const behandlingstype = props.behandlingstype;
 
     function lastNedBrev(behandlingstype: AttesteringsBehandlingstype) {
@@ -192,6 +210,38 @@ export const AttesteringsForm = (props: Props) => {
         });
     }, [fritekstType, props.behandlingsId, props.redigerbartBrev, props.sakId, setValue]);
 
+    const handleVisBrev = async () => {
+        if (props.klagebrev) {
+            const lagret = await props.klagebrev.lagre();
+            if (!lagret) {
+                return;
+            }
+        }
+
+        lastNedBrevBehandling({
+            sakId: props.sakId,
+            behandlingId: props.behandlingsId,
+        });
+    };
+
+    const handleLagreFritekst = async () => {
+        if (props.klagebrev) {
+            await props.klagebrev.lagre();
+            return;
+        }
+
+        if (!fritekstType) {
+            return;
+        }
+
+        lagreFritekst({
+            referanseId: props.behandlingsId,
+            sakId: props.sakId,
+            type: fritekstType,
+            fritekst: getValues('fritekst') ?? '',
+        });
+    };
+
     const ekstraMottakerReferanseType =
         props.redigerbartBrev && (behandlingstype === 'SØKNAD' || behandlingstype === 'REVURDERING')
             ? behandlingstype
@@ -200,26 +250,7 @@ export const AttesteringsForm = (props: Props) => {
     return (
         <div className={styles.redigerContainer}>
             <Oppsummeringspanel ikon={Oppsummeringsikon.Blyant} farge={Oppsummeringsfarge.Blå} tittel={'Beslutning'}>
-                <form
-                    className={styles.container}
-                    onSubmit={async (event) => {
-                        event.preventDefault();
-
-                        if (props.klagebrev && bekreftelsePågår.current) {
-                            return;
-                        }
-
-                        bekreftelsePågår.current = true;
-                        props.klagebrev?.onBekreftelseChange(true);
-
-                        try {
-                            await handleSubmit(submitHandler)(event);
-                        } finally {
-                            bekreftelsePågår.current = false;
-                            props.klagebrev?.onBekreftelseChange(false);
-                        }
-                    }}
-                >
+                <form className={styles.container} onSubmit={handleFormSubmit}>
                     <Controller
                         control={control}
                         name={'beslutning'}
@@ -291,19 +322,7 @@ export const AttesteringsForm = (props: Props) => {
                             variant="secondary"
                             type="button"
                             className={styles.knapper}
-                            onClick={async () => {
-                                if (props.klagebrev) {
-                                    const lagret = await props.klagebrev.lagre();
-                                    if (!lagret) {
-                                        return;
-                                    }
-                                }
-
-                                lastNedBrevBehandling({
-                                    sakId: props.sakId,
-                                    behandlingId: props.behandlingsId,
-                                });
-                            }}
+                            onClick={handleVisBrev}
                             disabled={låsKlagebrev}
                         >
                             {formatMessage('knapp.vis')}
@@ -337,23 +356,7 @@ export const AttesteringsForm = (props: Props) => {
                                                 readOnly: låsKlagebrev,
                                             }}
                                             save={{
-                                                handleSave: async () => {
-                                                    if (props.klagebrev) {
-                                                        await props.klagebrev.lagre();
-                                                        return;
-                                                    }
-
-                                                    if (!fritekstType) {
-                                                        return;
-                                                    }
-
-                                                    lagreFritekst({
-                                                        referanseId: props.behandlingsId,
-                                                        sakId: props.sakId,
-                                                        type: fritekstType,
-                                                        fritekst: getValues('fritekst') ?? '',
-                                                    });
-                                                },
+                                                handleSave: handleLagreFritekst,
                                                 status: props.klagebrev?.status ?? lagreFritekstStatus,
                                             }}
                                         />
