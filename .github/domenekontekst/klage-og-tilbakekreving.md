@@ -12,6 +12,15 @@ oversende, iverksette avvist klage, underkjenne og avslutte.
 `src/types/Klage.ts` inneholder egne statuser og steg. De skal behandles som en
 egen flyt, ikke som statuser i søknadsbehandling.
 
+Ved attestering autolagres brevteksten via klagens eget endepunkt,
+`POST /saker/{sakId}/klager/{klageId}/brev/fritekst`, ikke via den generelle
+friteksttjenesten. Backend lagrer teksten på klagen og bruker den i både
+avvisningsbrev og oversendelsesbrev (`cross-repo`, se
+https://github.com/navikt/su-se-bakover/pull/3203). Forhåndsvisning venter til
+teksten i skjemaet er lagret. Det samme gjelder «Bekreft», både ved iverksetting
+og underkjenning. Attestanten kan fortsatt endre beslutningsvalget mens brevet lagres.
+Brevteksten autolagres uten egen bekreftelse.
+
 ## Tilbakekreving
 
 Frontend har egne typer og sider for opprettelse, vurdering, forhåndsvarsel,

@@ -22,10 +22,9 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
         value: string;
         description?: string[];
         readOnly?: boolean;
-        onChange?: (tekst: string) => void;
     };
     save: {
-        handleSave: () => void;
+        handleSave: (fritekst: string) => void | Promise<unknown>;
         status: ApiResult<T>;
     };
     brev?: {
@@ -34,9 +33,8 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
     };
 }) => {
     const { formatMessage } = useI18n({ messages });
-
-    const { isSaving } = useAutosaveOnUpdate(props.textarea.value, () => {
-        return props.save.handleSave();
+    const { isSaving } = useAutosaveOnUpdate(props.textarea.value, async () => {
+        await props.save.handleSave(props.textarea.value);
     });
     const lagringPågår = isSaving || RemoteData.isPending(props.save.status);
 
@@ -50,20 +48,13 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
                         className={styles.textarea}
                         {...field}
                         readOnly={props.textarea.readOnly}
-                        onChange={(e) => {
-                            const tekst = e.currentTarget.value;
-                            field.onChange(tekst);
-                            props.textarea.onChange?.(tekst);
-                        }}
                         onPaste={(e) => {
                             if (props.textarea.readOnly) {
                                 return;
                             }
 
                             e.preventDefault();
-                            const tekst = fjernOverflødigLinjeskift(e, field.value ?? '');
-                            field.onChange(tekst);
-                            props.textarea.onChange?.(tekst);
+                            field.onChange(fjernOverflødigLinjeskift(e, field.value ?? ''));
                         }}
                         description={
                             props.textarea.description && (

@@ -1,7 +1,5 @@
 import { Alert } from '@navikt/ds-react';
-import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ApiErrorCode } from '~src/components/apiErrorAlert/apiErrorCode.ts';
 import AttesteringsForm from '~src/components/forms/attesteringForm/AttesteringsForm';
 import OppsummeringAvKlage from '~src/components/oppsummering/oppsummeringAvKlage/OppsummeringAvKlage';
 import * as klageActions from '~src/features/klage/klageActions';
@@ -30,37 +28,6 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
     const [avvisStatus, avvis] = useAsyncActionCreator(klageActions.iverksattAvvist);
     const [underkjennStatus, underkjenn] = useAsyncActionCreator(klageActions.underkjenn);
     const [lagreFritekstStatus, lagreFritekst] = useAsyncActionCreator(klageActions.lagreKlagebrevFritekst);
-    const starttekst = props.klage.fritekstTilBrev ?? '';
-    const [bekreftelsePågår, setBekreftelsePågår] = useState(false);
-
-    const sisteFritekst = useRef(starttekst);
-    const harLagringskonflikt = useRef(false);
-
-    const oppdaterFritekst = useCallback((tekst: string) => {
-        sisteFritekst.current = tekst;
-    }, []);
-
-    const lagreKlagebrev = async (): Promise<boolean> => {
-        if (harLagringskonflikt.current) {
-            return false;
-        }
-
-        const resultat = await lagreFritekst(
-            {
-                sakId: props.sakId,
-                klageId: props.klage.id,
-                fritekst: sisteFritekst.current,
-            },
-            undefined,
-            (error) => {
-                if (error?.body?.code === ApiErrorCode.KLAGEN_ER_ENDRET) {
-                    harLagringskonflikt.current = true;
-                }
-            },
-        );
-
-        return resultat === 'ok' && !harLagringskonflikt.current;
-    };
 
     if (!erKlageTilAttestering(props.klage)) {
         return (
@@ -137,16 +104,13 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
                 behandlingstype="KLAGE"
                 redigerbartBrev={true}
                 sakId={props.sakId}
-                klagebrev={{
-                    fritekst: starttekst,
-                    onFritekstChange: oppdaterFritekst,
-                    lagre: lagreKlagebrev,
+                fritekstlagring={{
+                    lagretTekst: props.klage.fritekstTilBrev ?? '',
+                    lagre: (fritekst) => lagreFritekst({ sakId: props.sakId, klageId: props.klage.id, fritekst }),
                     status: lagreFritekstStatus,
                     label: erKlageTilAttesteringAvvist(props.klage)
                         ? formatMessage('brev.avvisning.label')
                         : formatMessage('brev.oversendelse.label'),
-                    bekreftelsePågår,
-                    onBekreftelseChange: setBekreftelsePågår,
                 }}
                 iverksett={{
                     fn: iverksettCallback().callback,
@@ -166,12 +130,7 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
                               : undefined,
                 }}
             />
-            <OppsummeringAvKlage
-                klage={props.klage}
-                klagensVedtak={props.klagensVedtak}
-                førForhåndsvisning={lagreKlagebrev}
-                deaktiverForhåndsvisning={bekreftelsePågår}
-            />
+            <OppsummeringAvKlage klage={props.klage} klagensVedtak={props.klagensVedtak} skjulBrevutkast />
         </div>
     );
 };

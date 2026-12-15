@@ -1,7 +1,7 @@
 import * as RemoteData from '@devexperts/remote-data-ts';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Alert, Button, Loader, Radio, RadioGroup } from '@navikt/ds-react';
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { FritekstTyper, hentFritekst, redigerFritekst } from '~src/api/fritekstApi.ts';
 import { Brevtype } from '~src/api/mottakerClient.ts';
@@ -21,7 +21,6 @@ import * as Routes from '~src/lib/routes';
 import { Nullable } from '~src/lib/types';
 import yup from '~src/lib/validering';
 import { UnderkjennelseGrunn, UnderkjennelseGrunnBehandling } from '~src/types/Behandling';
-import { Klage } from '~src/types/Klage';
 import { UnderkjennelseGrunnTilbakekreving } from '~src/types/ManuellTilbakekrevingsbehandling';
 import { UnderkjennelseGrunnRegulering } from '~src/types/Regulering';
 import styles from './attesteringsForm.module.less';
@@ -86,41 +85,51 @@ interface Props {
     };
     onBeslutningChange?: (beslutning: Nullable<Beslutning>) => void;
     ekstraMottakerBrevtype?: Brevtype;
-    klagebrev?: {
-        fritekst: string;
-        onFritekstChange: (fritekst: string) => void;
-        lagre: () => Promise<boolean>;
-        status: ApiResult<Klage>;
+    fritekstlagring?: {
+        lagretTekst: string;
+        lagre: (fritekst: string) => Promise<unknown>;
+        status: ApiResult<object>;
         label: string;
-        onBekreftelseChange: (pågår: boolean) => void;
-        bekreftelsePågår: boolean;
     };
 }
 
 export const AttesteringsForm = (props: Props) => {
     const { formatMessage } = useI18n({ messages });
 
-    const { control, watch, handleSubmit, setValue, getValues } = useForm<AttesteringFormData>({
+    const { fritekstlagring } = props;
+    const {
+        control,
+        watch,
+        handleSubmit,
+        setValue,
+        formState: { isSubmitting },
+    } = useForm<AttesteringFormData>({
         resolver: yupResolver(schema),
         defaultValues: {
-            fritekst: props.klagebrev?.fritekst ?? '',
+            fritekst: fritekstlagring?.lagretTekst ?? '',
             beslutning: null,
             grunn: null,
             kommentar: null,
         },
     });
-    const låsKlagebrev = props.klagebrev?.bekreftelsePågår ?? false;
-
     const [lagreFritekstStatus, lagreFritekst] = useApiCall(redigerFritekst);
+    const fritekststatus = fritekstlagring?.status ?? lagreFritekstStatus;
 
-    const bekreftelsePågår = useRef(false);
+    const fritekst = watch('fritekst') ?? '';
+    const beslutning = watch('beslutning');
+    const harUlagretTekst = !!fritekstlagring && fritekst !== fritekstlagring.lagretTekst;
+    const lagringFeilet = !!fritekstlagring && RemoteData.isFailure(fritekstlagring.status);
+    const lagringPågår = RemoteData.isPending(fritekststatus);
+    const kanBrukeBrev = !lagringPågår && !harUlagretTekst && !lagringFeilet;
+    const skalBlokkereBekreft =
+        (!!fritekstlagring && isSubmitting) ||
+        RemoteData.isPending(props.iverksett.status) ||
+        RemoteData.isPending(props.underkjenn.status);
+    const låsBrevfelt = !!fritekstlagring && skalBlokkereBekreft;
 
     const submitHandler = async (data: AttesteringFormData) => {
-        if (props.klagebrev) {
-            const lagret = await props.klagebrev.lagre();
-            if (!lagret) {
-                return;
-            }
+        if (skalBlokkereBekreft || !kanBrukeBrev) {
+            return;
         }
 
         switch (data.beslutning) {
@@ -129,24 +138,6 @@ export const AttesteringsForm = (props: Props) => {
                 break;
             case Beslutning.UNDERKJENN:
                 await props.underkjenn.fn(data.grunn!, data.kommentar ?? '');
-        }
-    };
-
-    const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (props.klagebrev && bekreftelsePågår.current) {
-            return;
-        }
-
-        bekreftelsePågår.current = true;
-        props.klagebrev?.onBekreftelseChange(true);
-
-        try {
-            await handleSubmit(submitHandler)(event);
-        } finally {
-            bekreftelsePågår.current = false;
-            props.klagebrev?.onBekreftelseChange(false);
         }
     };
 
@@ -189,7 +180,7 @@ export const AttesteringsForm = (props: Props) => {
                 : null;
 
     useEffect(() => {
-        if (!props.behandlingsId || !props.redigerbartBrev || !fritekstType) {
+        if (fritekstlagring || !props.behandlingsId || !props.redigerbartBrev || !fritekstType) {
             return;
         }
         hentFritekst({
@@ -201,37 +192,18 @@ export const AttesteringsForm = (props: Props) => {
                 setValue('fritekst', result.data.fritekst ?? '');
             }
         });
-    }, [fritekstType, props.behandlingsId, props.redigerbartBrev, props.sakId, setValue]);
+    }, [fritekstlagring, fritekstType, props.behandlingsId, props.redigerbartBrev, props.sakId, setValue]);
 
-    const handleVisBrev = async () => {
-        if (props.klagebrev) {
-            const lagret = await props.klagebrev.lagre();
-            if (!lagret) {
-                return;
-            }
-        }
-
-        lastNedBrevBehandling({
-            sakId: props.sakId,
-            behandlingId: props.behandlingsId,
-        });
-    };
-
-    const handleLagreFritekst = async () => {
-        if (props.klagebrev) {
-            await props.klagebrev.lagre();
-            return;
-        }
-
+    const lagreStandardFritekst = (tekst: string) => {
         if (!fritekstType) {
             return;
         }
 
-        lagreFritekst({
+        return lagreFritekst({
             referanseId: props.behandlingsId,
             sakId: props.sakId,
             type: fritekstType,
-            fritekst: getValues('fritekst') ?? '',
+            fritekst: tekst,
         });
     };
 
@@ -243,7 +215,7 @@ export const AttesteringsForm = (props: Props) => {
     return (
         <div className={styles.redigerContainer}>
             <Oppsummeringspanel ikon={Oppsummeringsikon.Blyant} farge={Oppsummeringsfarge.Blå} tittel={'Beslutning'}>
-                <form className={styles.container} onSubmit={handleFormSubmit}>
+                <form className={styles.container} onSubmit={handleSubmit(submitHandler)}>
                     <Controller
                         control={control}
                         name={'beslutning'}
@@ -267,7 +239,7 @@ export const AttesteringsForm = (props: Props) => {
                             </RadioGroup>
                         )}
                     />
-                    {watch('beslutning') === Beslutning.UNDERKJENN && (
+                    {beslutning === Beslutning.UNDERKJENN && (
                         <UnderkjennelsesForm
                             control={control}
                             underkjennelsesgrunn={props.underkjenn.underkjennelsesgrunner}
@@ -280,13 +252,7 @@ export const AttesteringsForm = (props: Props) => {
                         >
                             {formatMessage('knapp.tilbake')}
                         </LinkAsButton>
-                        <Button
-                            loading={
-                                låsKlagebrev ||
-                                RemoteData.isPending(props.iverksett.status) ||
-                                RemoteData.isPending(props.underkjenn.status)
-                            }
-                        >
+                        <Button loading={skalBlokkereBekreft} disabled={skalBlokkereBekreft || !kanBrukeBrev}>
                             {formatMessage('knapp.bekreft')}
                         </Button>
                     </div>
@@ -297,14 +263,10 @@ export const AttesteringsForm = (props: Props) => {
                         {RemoteData.isFailure(props.underkjenn.status) && (
                             <ApiErrorAlert error={props.underkjenn.status.error} />
                         )}
-
-                        {props.klagebrev && !showInput && RemoteData.isFailure(props.klagebrev.status) && (
-                            <ApiErrorAlert error={props.klagebrev.status.error} />
-                        )}
                     </div>
                 </form>
             </Oppsummeringspanel>
-            {props.redigerbartBrev && (
+            {props.redigerbartBrev && (fritekstlagring || fritekstType) && (
                 <Oppsummeringspanel
                     ikon={Oppsummeringsikon.Task}
                     farge={Oppsummeringsfarge.Lilla}
@@ -315,8 +277,13 @@ export const AttesteringsForm = (props: Props) => {
                             variant="secondary"
                             type="button"
                             className={styles.knapper}
-                            onClick={handleVisBrev}
-                            disabled={låsKlagebrev}
+                            onClick={() =>
+                                lastNedBrevBehandling({
+                                    sakId: props.sakId,
+                                    behandlingId: props.behandlingsId,
+                                })
+                            }
+                            disabled={låsBrevfelt || !kanBrukeBrev}
                         >
                             {formatMessage('knapp.vis')}
                         </Button>
@@ -334,7 +301,7 @@ export const AttesteringsForm = (props: Props) => {
                                             onClick={() => {
                                                 setShowInput(true);
                                             }}
-                                            disabled={låsKlagebrev}
+                                            disabled={låsBrevfelt}
                                         >
                                             {formatMessage('knapp.rediger')}
                                             {RemoteData.isPending(seBrevStatus) && <Loader />}
@@ -343,15 +310,14 @@ export const AttesteringsForm = (props: Props) => {
                                         <TextareaWithAutosaveRhf
                                             textarea={{
                                                 name: 'fritekst',
-                                                label: props.klagebrev?.label ?? formatMessage('input.fritekst.label'),
+                                                label: fritekstlagring?.label ?? formatMessage('input.fritekst.label'),
                                                 control,
-                                                value: watch('fritekst') ?? '',
-                                                readOnly: låsKlagebrev,
-                                                onChange: props.klagebrev?.onFritekstChange,
+                                                value: fritekst,
+                                                readOnly: låsBrevfelt,
                                             }}
                                             save={{
-                                                handleSave: handleLagreFritekst,
-                                                status: props.klagebrev?.status ?? lagreFritekstStatus,
+                                                handleSave: fritekstlagring?.lagre ?? lagreStandardFritekst,
+                                                status: fritekststatus,
                                             }}
                                         />
                                     )}

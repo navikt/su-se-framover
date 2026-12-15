@@ -80,7 +80,7 @@ export function useApiCall<T, U>(
     fn: (req: T) => Promise<ApiClientResult<U>>,
 ): [
     ApiResult<U>,
-    (args: T, onSuccess?: (result: U) => void, onFailure?: (error: ApiError) => void) => void,
+    (args: T, onSuccess?: (result: U) => void, onFailure?: (error: ApiError) => void) => Promise<void>,
     () => void,
 ] {
     const [apiResult, setApiResult] = useState<ApiResult<U>>(RemoteData.initial);
@@ -177,6 +177,7 @@ export const useAutosaveOnUpdate = <T>(data: T, callback: () => Promise<void> | 
             if (initialRender.current) return;
 
             if (prev.current !== live.current) {
+                // TODO: Vent på pågående lagring før neste endring markeres som forsøkt, ellers kan den bli hoppet over.
                 prev.current = live.current;
 
                 await callback();
