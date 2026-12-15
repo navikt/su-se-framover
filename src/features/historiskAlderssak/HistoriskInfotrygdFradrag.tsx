@@ -1,6 +1,8 @@
 import { Box, Button, Checkbox, HStack, Select, TextField, VStack } from '@navikt/ds-react';
 import { currencies } from 'country-data-list';
+import { useState } from 'react';
 
+import yup from '~src/lib/validering';
 import { VelgbareFradragskategorier } from '~src/types/Fradrag';
 import {
     HistoriskInfotrygdFradragForMåned,
@@ -13,6 +15,54 @@ interface Props {
     onOppdatert: (oppdater: (fradrag: HistoriskInfotrygdFradragForMåned) => HistoriskInfotrygdFradragForMåned) => void;
     onFjern: () => void;
 }
+
+const valutakursSchema = yup
+    .string()
+    .trim()
+    .required()
+    .matches(/^\d+(?:\.\d+)?$/)
+    .test('positivValutakurs', 'Valutakursen må være større enn 0.', (verdi) => {
+        const kurs = Number(verdi);
+        return Number.isFinite(kurs) && kurs > 0;
+    });
+
+const Valutakursfelt = ({
+    kurs,
+    kanRedigeres,
+    onOppdatert,
+}: {
+    kurs: number;
+    kanRedigeres: boolean;
+    onOppdatert: (kurs: number) => void;
+}) => {
+    const [utkast, setUtkast] = useState<string>();
+    const [ugyldig, setUgyldig] = useState(false);
+
+    return (
+        <TextField
+            label="Valutakurs"
+            description="Kroner per én enhet utenlandsk valuta."
+            value={utkast ?? kurs}
+            readOnly={!kanRedigeres}
+            error={
+                kanRedigeres && ugyldig
+                    ? 'Endringen ble ikke brukt. Oppgi en valutakurs større enn 0. Bruk punktum for desimaler, for eksempel 12.75.'
+                    : undefined
+            }
+            onChange={(event) => {
+                setUtkast(event.target.value);
+                setUgyldig(false);
+            }}
+            onBlur={() => {
+                if (utkast === undefined) return;
+                const gyldig = valutakursSchema.isValidSync(utkast);
+                setUtkast(undefined);
+                setUgyldig(!gyldig);
+                if (gyldig) onOppdatert(Number(utkast));
+            }}
+        />
+    );
+};
 
 const HistoriskInfotrygdFradrag = ({ fradrag, kanRedigeres, onOppdatert, onFjern }: Props) => (
     <Box background="surface-default" padding="4">
@@ -82,7 +132,6 @@ const HistoriskInfotrygdFradrag = ({ fradrag, kanRedigeres, onOppdatert, onFjern
                 <HStack gap="4" wrap>
                     <TextField
                         label="Månedsbeløp i utenlandsk valuta"
-                        inputMode="decimal"
                         value={fradrag.utenlandskInntekt.beløpIUtenlandskValuta}
                         readOnly={!kanRedigeres}
                         onChange={(event) =>
@@ -126,28 +175,31 @@ const HistoriskInfotrygdFradrag = ({ fradrag, kanRedigeres, onOppdatert, onFjern
                             </option>
                         ))}
                     </Select>
-                    <TextField
-                        label="Valutakurs"
-                        description="Kroner per én enhet utenlandsk valuta."
-                        type="number"
-                        step="any"
-                        inputMode="decimal"
-                        value={fradrag.utenlandskInntekt.kurs}
-                        readOnly={!kanRedigeres}
-                        onChange={(event) =>
-                            onOppdatert((verdi) =>
-                                verdi.utenlandskInntekt
-                                    ? {
-                                          ...verdi,
-                                          utenlandskInntekt: {
-                                              ...verdi.utenlandskInntekt,
-                                              kurs: Number(event.target.value),
-                                          },
-                                      }
-                                    : verdi,
-                            )
-                        }
-                    />
+                    <div>
+                        <Valutakursfelt
+                            kurs={fradrag.utenlandskInntekt.kurs}
+                            kanRedigeres={kanRedigeres}
+                            onOppdatert={(kurs) =>
+                                onOppdatert((verdi) =>
+                                    verdi.utenlandskInntekt
+                                        ? {
+                                              ...verdi,
+                                              utenlandskInntekt: {
+                                                  ...verdi.utenlandskInntekt,
+                                                  kurs,
+                                              },
+                                          }
+                                        : verdi,
+                                )
+                            }
+                        />
+                        {fradrag.utenlandskInntekt.valuta && (
+                            <div>
+                                I norske kroner{' '}
+                                {fradrag.utenlandskInntekt.beløpIUtenlandskValuta * fradrag.utenlandskInntekt.kurs}
+                            </div>
+                        )}
+                    </div>
                 </HStack>
             )}
             {kanRedigeres && (
