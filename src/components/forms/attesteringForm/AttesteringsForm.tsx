@@ -117,18 +117,20 @@ export const AttesteringsForm = (props: Props) => {
 
     const fritekst = watch('fritekst') ?? '';
     const beslutning = watch('beslutning');
-    const harUlagretTekst = !!fritekstlagring && fritekst !== fritekstlagring.lagretTekst;
-    const lagringFeilet = !!fritekstlagring && RemoteData.isFailure(fritekstlagring.status);
-    const lagringPågår = RemoteData.isPending(fritekststatus);
-    const kanBrukeBrev = !lagringPågår && !harUlagretTekst && !lagringFeilet;
-    const skalBlokkereBekreft =
+
+    const kanBrukeBrev =
+        !RemoteData.isPending(fritekststatus) &&
+        (!fritekstlagring || (fritekst === fritekstlagring.lagretTekst && !RemoteData.isFailure(fritekststatus)));
+
+    const beslutningPågår =
         (!!fritekstlagring && isSubmitting) ||
         RemoteData.isPending(props.iverksett.status) ||
         RemoteData.isPending(props.underkjenn.status);
-    const låsBrevfelt = !!fritekstlagring && skalBlokkereBekreft;
+    const kanBekrefte = kanBrukeBrev && !beslutningPågår;
+    const låsBrevfelt = !!fritekstlagring && beslutningPågår;
 
     const submitHandler = async (data: AttesteringFormData) => {
-        if (skalBlokkereBekreft || !kanBrukeBrev) {
+        if (!kanBekrefte) {
             return;
         }
 
@@ -252,7 +254,7 @@ export const AttesteringsForm = (props: Props) => {
                         >
                             {formatMessage('knapp.tilbake')}
                         </LinkAsButton>
-                        <Button loading={skalBlokkereBekreft} disabled={skalBlokkereBekreft || !kanBrukeBrev}>
+                        <Button loading={beslutningPågår} disabled={!kanBekrefte}>
                             {formatMessage('knapp.bekreft')}
                         </Button>
                     </div>
