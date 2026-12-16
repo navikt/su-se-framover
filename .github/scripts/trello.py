@@ -5,8 +5,8 @@ import subprocess
 import sys
 
 BOARD_ID = "67f50ecb3df09c4f0be008a3"
-BRANCH_CARD = re.compile(r"^(?:trello[-_])?#?([1-9]\d*)(?:[-_]|$)", re.IGNORECASE)
-COMMIT_CARD = re.compile(r"(?:\btrello[ \t:_-]*#?|^#?)([1-9]\d*)(?=[\s:,-]|$)", re.IGNORECASE)
+BRANCH_CARD = re.compile(r"^[tT]([1-9]\d*)(?:[-_]|$)")
+COMMIT_CARD = re.compile(r"\b[tT]([1-9]\d*)\b")
 
 
 def gh(*args: str) -> str:
