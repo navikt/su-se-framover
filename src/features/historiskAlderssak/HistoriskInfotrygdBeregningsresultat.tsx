@@ -148,9 +148,9 @@ const HistoriskInfotrygdBeregningsresultat = ({ grunnlag, beregning }: Props) =>
                                                                         <div>Valuta: {valuta}</div>
                                                                         <div>
                                                                             Beløp i utenlandsk valuta:{' '}
-                                                                            {beløpIUtenlandskValuta.toLocaleString(
-                                                                                'nb-NO',
-                                                                            )}
+                                                                            {formatCurrency(beløpIUtenlandskValuta, {
+                                                                                currency: valuta,
+                                                                            })}
                                                                         </div>
                                                                         <div>
                                                                             Valutakurs:{' '}
