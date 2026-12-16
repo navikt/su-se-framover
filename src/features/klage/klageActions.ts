@@ -2,6 +2,7 @@ import { createAsyncThunk } from '@reduxjs/toolkit';
 
 import { ApiError } from '~src/api/apiClient';
 import * as klageApi from '~src/api/klageApi';
+import { createApiCallAsyncThunk } from '~src/redux/utils.ts';
 import { UnderkjennelseGrunnBehandling } from '~src/types/Behandling';
 import { Klage } from '~src/types/Klage';
 import { FormkravRequest, VurderingRequest } from '~src/utils/klage/klageUtils';
@@ -131,6 +132,11 @@ export const lagreAvvistFritekst = createAsyncThunk<
     }
     return thunkApi.rejectWithValue(res.error);
 });
+
+export const lagreKlagebrevFritekst = createApiCallAsyncThunk<
+    Klage,
+    { sakId: string; klageId: string; fritekst: string }
+>('klage/lagreKlagebrevFritekst', klageApi.lagreKlagebrevFritekst);
 
 export const sendTilAttestering = createAsyncThunk<
     Klage,
