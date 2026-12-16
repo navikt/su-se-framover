@@ -45,6 +45,10 @@ const HistoriskInfotrygdBeregningsresultat = ({ grunnlag, beregning }: Props) =>
                     const vedtaksgrunnlag = grunnlag.vedtaksgrunnlagSomRevurderes.find(
                         (måned) => måned.måned === resultat.måned,
                     );
+                    const fradragIKroner = resultat.fradrag.filter((fradrag) => !fradrag.utenlandskInntekt);
+                    const fradragIValuta = resultat.fradrag.flatMap((fradrag) =>
+                        fradrag.utenlandskInntekt ? [{ ...fradrag, utenlandskInntekt: fradrag.utenlandskInntekt }] : [],
+                    );
 
                     return (
                         <ExpansionCard key={resultat.måned} aria-label={`Beregning for ${resultat.måned}`}>
@@ -122,44 +126,79 @@ const HistoriskInfotrygdBeregningsresultat = ({ grunnlag, beregning }: Props) =>
                                                 </Label>
                                                 <BodyShort as="dd">{formatCurrency(resultat.sumFradrag)}</BodyShort>
                                             </div>
-                                            <div>
-                                                <Label as="dt" size="small">
-                                                    Nye fradrag
-                                                </Label>
-                                                {resultat.fradrag.length > 0 ? (
-                                                    <ul className={styles.beregningsfradrag}>
-                                                        {resultat.fradrag.map((fradrag, index) => (
-                                                            <li key={`${fradrag.type}-${index}`}>
-                                                                {fradrag.type}
-                                                                {fradrag.beskrivelse ? ` (${fradrag.beskrivelse})` : ''}
-                                                                : {fradrag.utenlandskInntekt && 'Grunnlag i kroner: '}
-                                                                {formatCurrency(fradrag.månedsbeløp)}{' '}
-                                                                {fradrag.tilhører === 'EPS'
-                                                                    ? '(ektefellen)'
-                                                                    : '(brukeren)'}
-                                                                {fradrag.utenlandskInntekt && (
-                                                                    <>
-                                                                        <br />
-                                                                        Utenlandsk månedsbeløp:{' '}
-                                                                        {fradrag.utenlandskInntekt.beløpIUtenlandskValuta.toLocaleString(
-                                                                            'nb-NO',
-                                                                        )}{' '}
-                                                                        {fradrag.utenlandskInntekt.valuta}. Registrert
-                                                                        valutakurs:{' '}
-                                                                        {fradrag.utenlandskInntekt.kurs.toLocaleString(
-                                                                            'nb-NO',
-                                                                            { maximumSignificantDigits: 17 },
-                                                                        )}{' '}
-                                                                        kroner per enhet.
-                                                                    </>
-                                                                )}
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                ) : (
-                                                    <BodyShort as="dd">Ingen fradrag</BodyShort>
-                                                )}
-                                            </div>
+                                            {fradragIValuta.length > 0 && (
+                                                <div>
+                                                    <Label as="dt" size="small">
+                                                        Fradrag i utenlandsk valuta
+                                                    </Label>
+                                                    <dd>
+                                                        <ul className={styles.beregningsfradrag}>
+                                                            {fradragIValuta.map((fradrag, index) => {
+                                                                const { beløpIUtenlandskValuta, valuta, kurs } =
+                                                                    fradrag.utenlandskInntekt;
+                                                                return (
+                                                                    <li key={`${fradrag.type}-${index}`}>
+                                                                        {fradrag.type}
+                                                                        {fradrag.beskrivelse
+                                                                            ? ` (${fradrag.beskrivelse})`
+                                                                            : ''}{' '}
+                                                                        {fradrag.tilhører === 'EPS'
+                                                                            ? '(ektefellen)'
+                                                                            : '(brukeren)'}
+                                                                        <div>Valuta: {valuta}</div>
+                                                                        <div>
+                                                                            Beløp i utenlandsk valuta:{' '}
+                                                                            {beløpIUtenlandskValuta.toLocaleString(
+                                                                                'nb-NO',
+                                                                            )}
+                                                                        </div>
+                                                                        <div>
+                                                                            Valutakurs:{' '}
+                                                                            {kurs.toLocaleString('nb-NO', {
+                                                                                maximumSignificantDigits: 17,
+                                                                            })}{' '}
+                                                                            kr per enhet
+                                                                        </div>
+                                                                        <div>
+                                                                            Omregnet beløp:{' '}
+                                                                            {formatCurrency(fradrag.månedsbeløp)}
+                                                                        </div>
+                                                                    </li>
+                                                                );
+                                                            })}
+                                                        </ul>
+                                                    </dd>
+                                                </div>
+                                            )}
+                                            {(fradragIKroner.length > 0 || resultat.fradrag.length === 0) && (
+                                                <div>
+                                                    <Label as="dt" size="small">
+                                                        {fradragIValuta.length > 0
+                                                            ? 'Fradrag i norske kroner'
+                                                            : 'Nye fradrag'}
+                                                    </Label>
+                                                    {fradragIKroner.length > 0 ? (
+                                                        <dd>
+                                                            <ul className={styles.beregningsfradrag}>
+                                                                {fradragIKroner.map((fradrag, index) => (
+                                                                    <li key={`${fradrag.type}-${index}`}>
+                                                                        {fradrag.type}
+                                                                        {fradrag.beskrivelse
+                                                                            ? ` (${fradrag.beskrivelse})`
+                                                                            : ''}
+                                                                        : {formatCurrency(fradrag.månedsbeløp)}{' '}
+                                                                        {fradrag.tilhører === 'EPS'
+                                                                            ? '(ektefellen)'
+                                                                            : '(brukeren)'}
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </dd>
+                                                    ) : (
+                                                        <BodyShort as="dd">Ingen fradrag</BodyShort>
+                                                    )}
+                                                </div>
+                                            )}
                                             <div>
                                                 <Label as="dt" size="small">
                                                     Nytt beløp
