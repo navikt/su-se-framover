@@ -8,6 +8,7 @@ import {
     HistoriskInfotrygdFradragForMåned,
     HistoriskInfotrygdFradragTilhører,
 } from '~src/types/HistoriskInfotrygdRevurdering';
+import { formatCurrency } from '~src/utils/format/formatUtils';
 
 interface Props {
     fradrag: HistoriskInfotrygdFradragForMåned;
@@ -196,7 +197,10 @@ const HistoriskInfotrygdFradrag = ({ fradrag, kanRedigeres, onOppdatert, onFjern
                         {fradrag.utenlandskInntekt.valuta && (
                             <div>
                                 I norske kroner{' '}
-                                {fradrag.utenlandskInntekt.beløpIUtenlandskValuta * fradrag.utenlandskInntekt.kurs}
+                                {formatCurrency(
+                                    fradrag.utenlandskInntekt.beløpIUtenlandskValuta * fradrag.utenlandskInntekt.kurs,
+                                    { numDecimals: 0 },
+                                )}
                             </div>
                         )}
                     </div>
