@@ -104,6 +104,7 @@ const Attestering = () => {
             )}
             {klage && (
                 <AttesterKlage
+                    key={klage.id}
                     sakId={sak.id}
                     klage={klage}
                     klagensVedtak={sak.vedtak.find((v) => v.id === klage.vedtakId)!}
