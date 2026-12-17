@@ -1,0 +1,30 @@
+name: Lenke til Trello
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  trello:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Hent scriptet fra målbranchen
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Kommenter med lenke til Trello-søk
+        if: hashFiles('.github/scripts/trello.py') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 .github/scripts/trello.py
