@@ -13,6 +13,7 @@ export interface Klage {
     saksbehandler: string;
     datoKlageMottatt: string;
     vedtakId: Nullable<string>;
+    behandlingId: Nullable<string>;
     innenforFristen: Nullable<KlageInnenforFristen>;
     klagesDetPåKonkreteElementerIVedtaket: Nullable<BooleanMedBegrunnelse>;
     erUnderskrevet: Nullable<KlageErUnderskrevet>;

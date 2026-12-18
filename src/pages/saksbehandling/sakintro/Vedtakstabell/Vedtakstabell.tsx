@@ -21,7 +21,7 @@ import { pipe } from '~src/lib/fp';
 import { useApiCall, useAsyncActionCreator } from '~src/lib/hooks';
 import { useI18n } from '~src/lib/i18n';
 import * as Routes from '~src/lib/routes';
-import { OmgjøringModal, Omgjøringsfom } from '~src/pages/saksbehandling/sakintro/Vedtakstabell/OmgjøringModal.tsx';
+import { OmgjøringModal, Omgjøringsform } from '~src/pages/saksbehandling/sakintro/Vedtakstabell/OmgjøringModal.tsx';
 import { DokumentIdType } from '~src/types/dokument/Dokument';
 import { Klage, KlageStatus, UtfallKey, utfallTilVisning, VedtattUtfall } from '~src/types/Klage';
 import { erOmgjøring, Revurdering } from '~src/types/Revurdering.ts';
@@ -337,7 +337,7 @@ const Vedtakstabell = (props: {
                                                         åpenModal={åpenModal}
                                                         setÅpenModal={(åpen: boolean) => setÅpenModal(åpen)}
                                                         startNysøknadsbehandlingStatus={startNysøknadsbehandlingStatus}
-                                                        startNyBehandling={(form: Omgjøringsfom) =>
+                                                        startNyBehandling={(form: Omgjøringsform) =>
                                                             startNySøknadsbehandling({
                                                                 sakId: props.sakId,
                                                                 vedtakId: vedtakEllerKlage.id,
