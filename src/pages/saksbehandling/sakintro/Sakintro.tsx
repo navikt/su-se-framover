@@ -214,7 +214,11 @@ const Sakintro = () => {
             <div className={styles.contentContainer}>
                 <div className={styles.behandlingstabellContainer}>
                     {alleÅpneBehandlinger.length > 0 && (
-                        <ÅpneBehandlingerTabell sakId={props.sak.id} tabellBehandlinger={alleÅpneBehandlinger} />
+                        <ÅpneBehandlingerTabell
+                            sakId={props.sak.id}
+                            tabellBehandlinger={alleÅpneBehandlinger}
+                            klager={props.sak.klager}
+                        />
                     )}
 
                     {alleAvsluttedeBehandlinger.length > 0 && (

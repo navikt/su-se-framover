@@ -1,16 +1,15 @@
 import * as RemoteData from '@devexperts/remote-data-ts';
 import { Alert, BodyShort, Button, Heading, Modal, Select } from '@navikt/ds-react';
+import { useEffect } from 'react';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
-
 import { ApiResult } from '~src/lib/hooks';
 import { useI18n } from '~src/lib/i18n';
 import { Klage } from '~src/types/Klage';
 import { OmgjøringsGrunn, OmgjøringsÅrsak } from '~src/types/Revurdering';
 import { Søknadsbehandling } from '~src/types/Søknadsbehandling';
-
 import messages from './omgjøringsmodal-nb';
 
-export interface Omgjøringsfom {
+export interface Omgjøringsform {
     omgjøringsårsak: OmgjøringsÅrsak;
     omgjøringGrunn: OmgjøringsGrunn;
     klageId?: string;
@@ -22,26 +21,58 @@ export const OmgjøringModal = ({
     startNyBehandling,
     startNysøknadsbehandlingStatus,
     klager,
+    redigerer = false,
+    initialValues,
+    onOppdatert,
 }: {
     åpenModal: boolean;
     setÅpenModal: (åpen: boolean) => void;
-    startNyBehandling: (formdata: Omgjøringsfom) => void;
+    startNyBehandling: (formdata: Omgjøringsform) => void;
     startNysøknadsbehandlingStatus: ApiResult<Søknadsbehandling>;
     klager: Klage[];
+    redigerer?: boolean;
+    initialValues?: Omgjøringsform;
+    onOppdatert?: () => void;
 }) => {
     const { formatMessage } = useI18n({ messages });
-    const form = useForm<Omgjøringsfom>({});
+    const form = useForm<Omgjøringsform>({
+        defaultValues: initialValues,
+    });
     const { handleSubmit } = form;
-    const onSubmit = (formdata: Omgjøringsfom) => {
-        startNyBehandling(formdata);
+
+    useEffect(() => {
+        if (åpenModal) {
+            form.reset(initialValues);
+        }
+    }, [åpenModal, initialValues, form.reset]);
+
+    const onSubmit = (formdata: Omgjøringsform) => {
+        startNyBehandling({
+            ...formdata,
+            klageId: formdata.omgjøringsårsak === OmgjøringsÅrsak.OMGJØRING_EGET_TILTAK ? undefined : formdata.klageId,
+        });
     };
 
     const omgjøringsÅrsak = form.watch('omgjøringsårsak');
     return (
-        <Modal open={åpenModal} onClose={() => setÅpenModal(false)} aria-label={'omgjøringavslåttvedtak'}>
+        <Modal
+            open={åpenModal}
+            onClose={() => {
+                if (redigerer && RemoteData.isPending(startNysøknadsbehandlingStatus)) {
+                    return;
+                }
+                setÅpenModal(false);
+                if (redigerer && RemoteData.isSuccess(startNysøknadsbehandlingStatus)) {
+                    onOppdatert?.();
+                }
+            }}
+            aria-label={'omgjøringavslåttvedtak'}
+        >
             <Modal.Header>
-                <Heading size="medium">Velg årsak og grunn for omgjøring</Heading>
-                <BodyShort>{formatMessage('info')}</BodyShort>
+                <Heading size="medium">
+                    {redigerer ? formatMessage('omgjøring.endring.header') : formatMessage('omgjøring.header')}
+                </Heading>
+                <BodyShort>{redigerer ? formatMessage('infoEndring') : formatMessage('info')}</BodyShort>
             </Modal.Header>
             <Modal.Body>
                 <FormProvider {...form}>
@@ -57,6 +88,12 @@ export const OmgjøringModal = ({
                                     error={fieldState.error?.message}
                                     value={value ?? ''}
                                     {...field}
+                                    onChange={(e) => {
+                                        field.onChange(e);
+                                        if (e.target.value === OmgjøringsÅrsak.OMGJØRING_EGET_TILTAK) {
+                                            form.setValue('klageId', '');
+                                        }
+                                    }}
                                 >
                                     <option value="" disabled>
                                         {formatMessage('input.årsak.value')}
@@ -98,10 +135,7 @@ export const OmgjøringModal = ({
                                         )}
                                     />
                                 ) : (
-                                    <Alert variant="warning">
-                                        Finner ingen klager å knytte klageomgjøringen mot, dette er påkrevd for å få
-                                        opprettet en klageomgjøring
-                                    </Alert>
+                                    <Alert variant="warning">{formatMessage('klage.ingen.klager.varsel')}</Alert>
                                 )}
                             </>
                         )}
@@ -129,13 +163,19 @@ export const OmgjøringModal = ({
                             )}
                         />
                         <Button type="submit" loading={RemoteData.isPending(startNysøknadsbehandlingStatus)}>
-                            Lagre
+                            {redigerer ? 'Lagre endringer' : 'Lagre'}
                         </Button>
                         {RemoteData.isSuccess(startNysøknadsbehandlingStatus) && (
-                            <BodyShort>Omgjøringen ble opprettet, du kan nå lukke modalen</BodyShort>
+                            <BodyShort>
+                                {redigerer
+                                    ? formatMessage('info.oppdatert.omgjøring')
+                                    : formatMessage('info.opprettet.omgjøring')}
+                            </BodyShort>
                         )}
                         {RemoteData.isFailure(startNysøknadsbehandlingStatus) && (
-                            <BodyShort>{`Vi kunne ikke opprette omgjøringen nå. Feil: ${startNysøknadsbehandlingStatus.error.body.message}`}</BodyShort>
+                            <Alert variant="error">
+                                {`Vi kunne ikke ${redigerer ? 'oppdatere' : 'opprette'} omgjøringen nå. Feil: ${startNysøknadsbehandlingStatus.error.body.message}`}
+                            </Alert>
                         )}
                     </form>
                 </FormProvider>
