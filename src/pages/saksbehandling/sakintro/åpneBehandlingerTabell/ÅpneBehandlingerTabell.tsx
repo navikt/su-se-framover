@@ -375,16 +375,14 @@ const SøknadOgSøknadsbehandlingKnapper = (props: {
                     setÅpenModal={setÅpenOmgjøringsModal}
                     startNysøknadsbehandlingStatus={oppdaterOmgjøringStatus}
                     startNyBehandling={(form) => {
-                        oppdaterOmgjøring(
-                            {
-                                sakId: props.sakId,
-                                behandlingId: søknadsbehandling.id,
-                                body: form,
-                            },
-                            () => {
-                                hentSak({ sakId: props.sakId });
-                            },
-                        );
+                        oppdaterOmgjøring({
+                            sakId: props.sakId,
+                            behandlingId: søknadsbehandling.id,
+                            body: form,
+                        });
+                    }}
+                    onOppdatert={() => {
+                        hentSak({ sakId: props.sakId });
                     }}
                 />
             )}

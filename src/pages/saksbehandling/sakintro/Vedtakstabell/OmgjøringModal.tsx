@@ -23,6 +23,7 @@ export const OmgjøringModal = ({
     klager,
     redigerer = false,
     initialValues,
+    onOppdatert,
 }: {
     åpenModal: boolean;
     setÅpenModal: (åpen: boolean) => void;
@@ -31,6 +32,7 @@ export const OmgjøringModal = ({
     klager: Klage[];
     redigerer?: boolean;
     initialValues?: Omgjøringsform;
+    onOppdatert?: () => void;
 }) => {
     const { formatMessage } = useI18n({ messages });
     const form = useForm<Omgjøringsform>({
@@ -53,10 +55,22 @@ export const OmgjøringModal = ({
 
     const omgjøringsÅrsak = form.watch('omgjøringsårsak');
     return (
-        <Modal open={åpenModal} onClose={() => setÅpenModal(false)} aria-label={'omgjøringavslåttvedtak'}>
+        <Modal
+            open={åpenModal}
+            onClose={() => {
+                if (redigerer && RemoteData.isPending(startNysøknadsbehandlingStatus)) {
+                    return;
+                }
+                setÅpenModal(false);
+                if (redigerer && RemoteData.isSuccess(startNysøknadsbehandlingStatus)) {
+                    onOppdatert?.();
+                }
+            }}
+            aria-label={'omgjøringavslåttvedtak'}
+        >
             <Modal.Header>
                 <Heading size="medium">
-                    {redigerer ? formatMessage('omgjøring.header') : formatMessage('omgjøring.endring.header')}
+                    {redigerer ? formatMessage('omgjøring.endring.header') : formatMessage('omgjøring.header')}
                 </Heading>
                 <BodyShort>{redigerer ? formatMessage('infoEndring') : formatMessage('info')}</BodyShort>
             </Modal.Header>
