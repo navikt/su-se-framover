@@ -80,7 +80,7 @@ export function useApiCall<T, U>(
     fn: (req: T) => Promise<ApiClientResult<U>>,
 ): [
     ApiResult<U>,
-    (args: T, onSuccess?: (result: U) => void, onFailure?: (error: ApiError) => void) => void,
+    (args: T, onSuccess?: (result: U) => void, onFailure?: (error: ApiError) => void) => Promise<void>,
     () => void,
 ] {
     const [apiResult, setApiResult] = useState<ApiResult<U>>(RemoteData.initial);
@@ -171,16 +171,33 @@ export const useAutosaveOnUpdate = <T>(data: T, callback: () => Promise<void> | 
     const initialRender = useRef(true);
     const prev = useRef(data);
     const live = useRef(data);
+    const lagringPågår = useRef(false);
+    const callbackRef = useRef(callback);
+
+    useEffect(() => {
+        callbackRef.current = callback;
+    }, [callback]);
 
     useAutosave(
         async () => {
-            if (initialRender.current) return;
+            if (initialRender.current || lagringPågår.current) {
+                return;
+            }
 
             if (prev.current !== live.current) {
-                prev.current = live.current;
+                const tekst = live.current;
+                lagringPågår.current = true;
+                prev.current = tekst;
 
-                await callback();
-                setIsSaving(false);
+                try {
+                    await callbackRef.current();
+                } finally {
+                    lagringPågår.current = false;
+                }
+
+                if (live.current === tekst) {
+                    setIsSaving(false);
+                }
             }
         },
         delay,

@@ -21,9 +21,10 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
         control: Control<U>;
         value: string;
         description?: string[];
+        readOnly?: boolean;
     };
     save: {
-        handleSave: () => void;
+        handleSave: (fritekst: string) => void | Promise<unknown>;
         status: ApiResult<T>;
     };
     brev?: {
@@ -32,10 +33,10 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
     };
 }) => {
     const { formatMessage } = useI18n({ messages });
-
-    const { isSaving } = useAutosaveOnUpdate(props.textarea.value, () => {
-        return props.save.handleSave();
+    const { isSaving } = useAutosaveOnUpdate(props.textarea.value, async () => {
+        await props.save.handleSave(props.textarea.value);
     });
+    const lagringPågår = isSaving || RemoteData.isPending(props.save.status);
 
     return (
         <div className={styles.fritekstOgVisBrevContainer}>
@@ -46,7 +47,12 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
                     <Textarea
                         className={styles.textarea}
                         {...field}
+                        readOnly={props.textarea.readOnly}
                         onPaste={(e) => {
+                            if (props.textarea.readOnly) {
+                                return;
+                            }
+
                             e.preventDefault();
                             field.onChange(fjernOverflødigLinjeskift(e, field.value ?? ''));
                         }}
@@ -59,11 +65,11 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
                                         ))}
                                     </div>
                                     <div>
-                                        {isSaving ? <Loader size="small" /> : null}
-                                        {!isSaving && RemoteData.isSuccess(props.save.status) ? (
+                                        {lagringPågår ? <Loader size="small" /> : null}
+                                        {!lagringPågår && RemoteData.isSuccess(props.save.status) ? (
                                             <SuccessIcon width={20} />
                                         ) : null}
-                                        {!isSaving && RemoteData.isFailure(props.save.status) ? (
+                                        {!lagringPågår && RemoteData.isFailure(props.save.status) ? (
                                             <ErrorIcon width={20} />
                                         ) : null}
                                     </div>
@@ -76,11 +82,11 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
                                 {props.textarea.label}
                                 {!props.textarea.description && (
                                     <div>
-                                        {isSaving ? <Loader size="small" /> : null}
-                                        {!isSaving && RemoteData.isSuccess(props.save.status) ? (
+                                        {lagringPågår ? <Loader size="small" /> : null}
+                                        {!lagringPågår && RemoteData.isSuccess(props.save.status) ? (
                                             <SuccessIcon width={20} />
                                         ) : null}
-                                        {!isSaving && RemoteData.isFailure(props.save.status) ? (
+                                        {!lagringPågår && RemoteData.isFailure(props.save.status) ? (
                                             <ErrorIcon width={20} />
                                         ) : null}
                                     </div>
@@ -92,7 +98,7 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
                     />
                 )}
             />
-            {!isSaving && RemoteData.isFailure(props.save.status) && (
+            {!lagringPågår && RemoteData.isFailure(props.save.status) && (
                 <ApiErrorAlert variant="error" error={props.save.status.error} />
             )}
             {props.brev && (
@@ -102,7 +108,7 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
                         className={styles.seBrevButton}
                         variant="secondary"
                         onClick={props.brev?.handleSeBrev}
-                        loading={props.brev && (RemoteData.isPending(props.brev.status) || isSaving)}
+                        loading={props.brev && (RemoteData.isPending(props.brev.status) || lagringPågår)}
                     >
                         {formatMessage('knapp.seBrev')}
                     </Button>
