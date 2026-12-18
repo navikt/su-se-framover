@@ -1,4 +1,5 @@
-import { Alert, BodyShort, ExpansionCard, Heading, Label, Table, VStack } from '@navikt/ds-react';
+import { Alert, BodyShort, Button, ExpansionCard, Heading, Label, Modal, Table, VStack } from '@navikt/ds-react';
+import { useRef } from 'react';
 
 import { HistoriskInfotrygdSimulering } from '~src/types/HistoriskInfotrygdRevurdering';
 import { Periode } from '~src/types/Periode';
@@ -12,26 +13,48 @@ interface Props {
     revurderingsperiode: Periode<string>;
 }
 
-const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode }: Props) => (
-    <VStack gap="4">
-        <div>
-            <Heading level="3" size="small" spacing>
-                Sist lagrede simuleringsresultat
-            </Heading>
-            <BodyShort>Simulert {formatDateTime(simulering.simulert)}.</BodyShort>
+const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode }: Props) => {
+    const dialogRef = useRef<HTMLDialogElement>(null);
+
+    return (
+        <VStack gap="4">
+            <div>
+                <Heading level="3" size="small" spacing>
+                    Sist lagrede simuleringsresultat
+                </Heading>
+                <BodyShort>Simulert {formatDateTime(simulering.simulert)}.</BodyShort>
+                <BodyShort>
+                    Simuleringsperiode: {formatDate(simulering.simuleringsperiode.fraOgMed)}–
+                    {formatDate(simulering.simuleringsperiode.tilOgMed)}.
+                </BodyShort>
+            </div>
+            {simulering.infomelding?.trim() && <Alert variant="info">{simulering.infomelding}</Alert>}
             <BodyShort>
-                Simuleringsperiode: {formatDate(simulering.simuleringsperiode.fraOgMed)}–
-                {formatDate(simulering.simuleringsperiode.tilOgMed)}.
+                Samlet beløp i simuleringsresponsen for faggruppe {simulering.resultat.faggruppe}:{' '}
+                {formatCurrency(simulering.resultat.beløp)}. Dette er ikke nødvendigvis beløpet for supplerende stønad.
             </BodyShort>
-        </div>
-        {simulering.infomelding?.trim() && <Alert variant="info">{simulering.infomelding}</Alert>}
-        <BodyShort>
-            Samlet beløp i simuleringsresponsen for faggruppe {simulering.resultat.faggruppe}:{' '}
-            {formatCurrency(simulering.resultat.beløp)}. Dette er ikke nødvendigvis beløpet for supplerende stønad.
-        </BodyShort>
-        {simulering.resultat.perioder.length === 0 && (
-            <Alert variant="error">Simuleringsresultatet mangler perioder. Hent behandlingen på nytt.</Alert>
-        )}
+            {simulering.resultat.perioder.length === 0 ? (
+                <Alert variant="error">Simuleringsresultatet mangler perioder. Hent behandlingen på nytt.</Alert>
+            ) : (
+                <>
+                    <div>
+                        <Button type="button" variant="tertiary" onClick={() => dialogRef.current?.showModal()}>
+                            Detaljert
+                        </Button>
+                    </div>
+                    <Modal ref={dialogRef} header={{ heading: 'Detaljert simulering' }} width={1000}>
+                        <Modal.Body>
+                            <Simuleringsdetaljer simulering={simulering} revurderingsperiode={revurderingsperiode} />
+                        </Modal.Body>
+                    </Modal>
+                </>
+            )}
+        </VStack>
+    );
+};
+
+const Simuleringsdetaljer = ({ simulering, revurderingsperiode }: Props) => (
+    <VStack gap="4">
         {simulering.resultat.perioder.map((periode, periodeIndex) => {
             const omfatterAndreMåneder =
                 periode.fraOgMed < revurderingsperiode.fraOgMed || periode.tilOgMed > revurderingsperiode.tilOgMed;
@@ -43,7 +66,7 @@ const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode
                     aria-label={`Simuleringsresultat for ${periodetekst}`}
                 >
                     <ExpansionCard.Header>
-                        <ExpansionCard.Title as="h4" size="small">
+                        <ExpansionCard.Title as="h2" size="small">
                             {periodetekst}
                         </ExpansionCard.Title>
                         {omfatterAndreMåneder && (
@@ -59,7 +82,7 @@ const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode
                             )}
                             {periode.utbetalinger.map((utbetaling, utbetalingIndex) => (
                                 <section key={`${utbetaling.oppdragsId}-${utbetaling.stoppnivåId}-${utbetalingIndex}`}>
-                                    <Heading level="5" size="xsmall" spacing>
+                                    <Heading level="3" size="xsmall" spacing>
                                         Fagområde {utbetaling.fagområde}
                                     </Heading>
                                     <dl className={styles.detaljer}>

@@ -2,6 +2,15 @@ name: Deploy to dev-gcp
 
 on:
     workflow_dispatch:
+        inputs:
+            deployment_target:
+                description: Where to deploy the selected branch
+                type: choice
+                default: both
+                options:
+                    - both
+                    - q1
+                    - dev
 
 permissions: {}
 
@@ -73,6 +82,7 @@ jobs:
 
     deploy-to-dev-gcp:
         name: deploy-to-dev-gcp
+        if: ${{ inputs.deployment_target == 'both' || inputs.deployment_target == 'dev' }}
         permissions:
             contents: read
             id-token: write
@@ -87,6 +97,28 @@ jobs:
             - name: Deploy to dev-gcp
               run: |
                 nais apply .nais/dev-gcp.yaml \
+                  --environment dev-gcp \
+                  --set spec.image="${{ needs.build-push-docker-image.outputs.image }}" \
+                  --wait
+
+    deploy-to-dev-gcp-q1:
+        name: deploy-to-dev-gcp-q1
+        if: ${{ inputs.deployment_target == 'both' || inputs.deployment_target == 'q1' }}
+        permissions:
+            contents: read
+            id-token: write
+        needs: build-push-docker-image
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: nais/setup@v1
+              with:
+                  team: supstonad
+            - name: Deploy to dev-gcp-q1
+              run: |
+                nais apply .nais/dev-gcp-q1.yaml \
                   --environment dev-gcp \
                   --set spec.image="${{ needs.build-push-docker-image.outputs.image }}" \
                   --wait

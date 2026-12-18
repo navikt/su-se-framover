@@ -27,6 +27,7 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
     const [oversendStatus, oversend] = useAsyncActionCreator(klageActions.oversend);
     const [avvisStatus, avvis] = useAsyncActionCreator(klageActions.iverksattAvvist);
     const [underkjennStatus, underkjenn] = useAsyncActionCreator(klageActions.underkjenn);
+    const [lagreFritekstStatus, lagreFritekst] = useAsyncActionCreator(klageActions.lagreKlagebrevFritekst);
 
     if (!erKlageTilAttestering(props.klage)) {
         return (
@@ -50,8 +51,8 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
     const avvisCallbackOgStatus = () => {
         return {
             callback: () =>
-                avvis({ sakId: props.sakId, klageId: props.klage.id }, () => {
-                    fetchSak({ sakId: props.sakId }, () => {
+                avvis({ sakId: props.sakId, klageId: props.klage.id }, async () => {
+                    await fetchSak({ sakId: props.sakId }, () => {
                         Routes.navigateToSakIntroWithMessage(
                             navigate,
                             formatMessage('notification.avvist'),
@@ -101,8 +102,16 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
             <AttesteringsForm
                 behandlingsId={props.klage.id}
                 behandlingstype="KLAGE"
-                redigerbartBrev={false}
+                redigerbartBrev={true}
                 sakId={props.sakId}
+                fritekstlagring={{
+                    lagretTekst: props.klage.fritekstTilBrev ?? '',
+                    lagre: (fritekst) => lagreFritekst({ sakId: props.sakId, klageId: props.klage.id, fritekst }),
+                    status: lagreFritekstStatus,
+                    label: erKlageTilAttesteringAvvist(props.klage)
+                        ? formatMessage('brev.avvisning.label')
+                        : formatMessage('brev.oversendelse.label'),
+                }}
                 iverksett={{
                     fn: iverksettCallback().callback,
                     status: iverksettCallback().status,
@@ -121,7 +130,7 @@ const AttesterKlage = (props: { sakId: string; klage: Klage; klagensVedtak: Vedt
                               : undefined,
                 }}
             />
-            <OppsummeringAvKlage klage={props.klage} klagensVedtak={props.klagensVedtak} />
+            <OppsummeringAvKlage klage={props.klage} klagensVedtak={props.klagensVedtak} skjulBrevutkast />
         </div>
     );
 };

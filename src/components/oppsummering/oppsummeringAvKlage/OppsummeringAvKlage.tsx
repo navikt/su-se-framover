@@ -29,7 +29,7 @@ import {
 import styles from './oppsummeringAvKlage.module.less';
 import oppsummeringMessages from './oppsummeringAvKlage-nb';
 
-const OppsummeringAvKlage = (props: { klage: Klage; klagensVedtak?: Vedtak }) => {
+const OppsummeringAvKlage = (props: { klage: Klage; klagensVedtak?: Vedtak; skjulBrevutkast?: boolean }) => {
     const { formatMessage } = useI18n({ messages: oppsummeringMessages });
 
     const [brevStatus, hentBrev] = useBrevForhåndsvisning(pdfApi.hentBrevutkastForKlage);
@@ -100,18 +100,23 @@ const OppsummeringAvKlage = (props: { klage: Klage; klagensVedtak?: Vedtak }) =>
                                     <ApiErrorAlert error={hentDokumenterStatus.error} />
                                 )}
                             </div>
-                        ) : (
+                        ) : !props.skjulBrevutkast ? (
                             <div className={styles.seBrevContainer}>
                                 <Button
                                     variant="secondary"
                                     loading={RemoteData.isPending(brevStatus)}
-                                    onClick={() => hentBrev({ sakId: props.klage.sakid, klageId: props.klage.id })}
+                                    onClick={() =>
+                                        hentBrev({
+                                            sakId: props.klage.sakid,
+                                            klageId: props.klage.id,
+                                        })
+                                    }
                                 >
                                     {formatMessage('knapp.seBrev')}
                                 </Button>
                                 {RemoteData.isFailure(brevStatus) && <ApiErrorAlert error={brevStatus.error} />}
                             </div>
-                        )}
+                        ) : null}
                     </>
                 )}
                 <UnderkjenteAttesteringer attesteringer={props.klage.attesteringer} />

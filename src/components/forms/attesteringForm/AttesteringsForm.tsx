@@ -71,11 +71,11 @@ interface Props {
     sakId: string;
     behandlingstype: AttesteringsBehandlingstype;
     iverksett: {
-        fn: () => void;
+        fn: () => void | Promise<unknown>;
         status: ApiResult<unknown>;
     };
     underkjenn: {
-        fn: (grunn: UnderkjennelseGrunn, kommentar: string) => void;
+        fn: (grunn: UnderkjennelseGrunn, kommentar: string) => void | Promise<unknown>;
         status: ApiResult<unknown>;
         underkjennelsesgrunner: UnderkjennelseGrunn[];
     };
@@ -85,32 +85,64 @@ interface Props {
     };
     onBeslutningChange?: (beslutning: Nullable<Beslutning>) => void;
     ekstraMottakerBrevtype?: Brevtype;
+    fritekstlagring?: {
+        lagretTekst: string;
+        lagre: (fritekst: string) => Promise<unknown>;
+        status: ApiResult<object>;
+        label: string;
+    };
 }
 
 export const AttesteringsForm = (props: Props) => {
     const { formatMessage } = useI18n({ messages });
 
-    const { control, watch, handleSubmit, setValue, getValues } = useForm<AttesteringFormData>({
+    const { fritekstlagring } = props;
+    const {
+        control,
+        watch,
+        handleSubmit,
+        setValue,
+        formState: { isSubmitting },
+    } = useForm<AttesteringFormData>({
         resolver: yupResolver(schema),
         defaultValues: {
-            fritekst: '',
+            fritekst: fritekstlagring?.lagretTekst ?? '',
             beslutning: null,
             grunn: null,
             kommentar: null,
         },
     });
-
     const [lagreFritekstStatus, lagreFritekst] = useApiCall(redigerFritekst);
+    const fritekststatus = fritekstlagring?.status ?? lagreFritekstStatus;
 
-    const submitHandler = (data: AttesteringFormData) => {
+    const fritekst = watch('fritekst') ?? '';
+    const beslutning = watch('beslutning');
+
+    const kanBrukeBrev =
+        !RemoteData.isPending(fritekststatus) &&
+        (!fritekstlagring || (fritekst === fritekstlagring.lagretTekst && !RemoteData.isFailure(fritekststatus)));
+
+    const beslutningPågår =
+        (!!fritekstlagring && isSubmitting) ||
+        RemoteData.isPending(props.iverksett.status) ||
+        RemoteData.isPending(props.underkjenn.status);
+    const kanBekrefte = kanBrukeBrev && !beslutningPågår;
+    const låsBrevfelt = !!fritekstlagring && beslutningPågår;
+
+    const submitHandler = async (data: AttesteringFormData) => {
+        if (!kanBekrefte) {
+            return;
+        }
+
         switch (data.beslutning) {
             case Beslutning.IVERKSETT:
-                props.iverksett.fn();
+                await props.iverksett.fn();
                 break;
             case Beslutning.UNDERKJENN:
-                props.underkjenn.fn(data.grunn!, data.kommentar ?? '');
+                await props.underkjenn.fn(data.grunn!, data.kommentar ?? '');
         }
     };
+
     const behandlingstype = props.behandlingstype;
 
     function lastNedBrev(behandlingstype: AttesteringsBehandlingstype) {
@@ -150,7 +182,7 @@ export const AttesteringsForm = (props: Props) => {
                 : null;
 
     useEffect(() => {
-        if (!props.behandlingsId || !props.redigerbartBrev || !fritekstType) {
+        if (fritekstlagring || !props.behandlingsId || !props.redigerbartBrev || !fritekstType) {
             return;
         }
         hentFritekst({
@@ -162,7 +194,20 @@ export const AttesteringsForm = (props: Props) => {
                 setValue('fritekst', result.data.fritekst ?? '');
             }
         });
-    }, [fritekstType, props.behandlingsId, props.redigerbartBrev, props.sakId, setValue]);
+    }, [fritekstlagring, fritekstType, props.behandlingsId, props.redigerbartBrev, props.sakId, setValue]);
+
+    const lagreStandardFritekst = (tekst: string) => {
+        if (!fritekstType) {
+            return;
+        }
+
+        return lagreFritekst({
+            referanseId: props.behandlingsId,
+            sakId: props.sakId,
+            type: fritekstType,
+            fritekst: tekst,
+        });
+    };
 
     const ekstraMottakerReferanseType =
         props.redigerbartBrev && (behandlingstype === 'SØKNAD' || behandlingstype === 'REVURDERING')
@@ -196,7 +241,7 @@ export const AttesteringsForm = (props: Props) => {
                             </RadioGroup>
                         )}
                     />
-                    {watch('beslutning') === Beslutning.UNDERKJENN && (
+                    {beslutning === Beslutning.UNDERKJENN && (
                         <UnderkjennelsesForm
                             control={control}
                             underkjennelsesgrunn={props.underkjenn.underkjennelsesgrunner}
@@ -209,12 +254,7 @@ export const AttesteringsForm = (props: Props) => {
                         >
                             {formatMessage('knapp.tilbake')}
                         </LinkAsButton>
-                        <Button
-                            loading={
-                                RemoteData.isPending(props.iverksett.status) ||
-                                RemoteData.isPending(props.underkjenn.status)
-                            }
-                        >
+                        <Button loading={beslutningPågår} disabled={!kanBekrefte}>
                             {formatMessage('knapp.bekreft')}
                         </Button>
                     </div>
@@ -228,7 +268,7 @@ export const AttesteringsForm = (props: Props) => {
                     </div>
                 </form>
             </Oppsummeringspanel>
-            {props.redigerbartBrev && (
+            {props.redigerbartBrev && (fritekstlagring || fritekstType) && (
                 <Oppsummeringspanel
                     ikon={Oppsummeringsikon.Task}
                     farge={Oppsummeringsfarge.Lilla}
@@ -239,12 +279,13 @@ export const AttesteringsForm = (props: Props) => {
                             variant="secondary"
                             type="button"
                             className={styles.knapper}
-                            onClick={() => {
+                            onClick={() =>
                                 lastNedBrevBehandling({
                                     sakId: props.sakId,
                                     behandlingId: props.behandlingsId,
-                                });
-                            }}
+                                })
+                            }
+                            disabled={låsBrevfelt || !kanBrukeBrev}
                         >
                             {formatMessage('knapp.vis')}
                         </Button>
@@ -262,6 +303,7 @@ export const AttesteringsForm = (props: Props) => {
                                             onClick={() => {
                                                 setShowInput(true);
                                             }}
+                                            disabled={låsBrevfelt}
                                         >
                                             {formatMessage('knapp.rediger')}
                                             {RemoteData.isPending(seBrevStatus) && <Loader />}
@@ -270,24 +312,14 @@ export const AttesteringsForm = (props: Props) => {
                                         <TextareaWithAutosaveRhf
                                             textarea={{
                                                 name: 'fritekst',
-                                                label: formatMessage('input.fritekst.label'),
+                                                label: fritekstlagring?.label ?? formatMessage('input.fritekst.label'),
                                                 control,
-                                                value: watch('fritekst') ?? '',
+                                                value: fritekst,
+                                                readOnly: låsBrevfelt,
                                             }}
                                             save={{
-                                                handleSave: () => {
-                                                    if (!fritekstType) {
-                                                        return;
-                                                    }
-                                                    const currentFritekst = getValues().fritekst ?? '';
-                                                    lagreFritekst({
-                                                        referanseId: props.behandlingsId,
-                                                        sakId: props.sakId,
-                                                        type: fritekstType,
-                                                        fritekst: currentFritekst,
-                                                    });
-                                                },
-                                                status: lagreFritekstStatus,
+                                                handleSave: fritekstlagring?.lagre ?? lagreStandardFritekst,
+                                                status: fritekststatus,
                                             }}
                                         />
                                     )}
