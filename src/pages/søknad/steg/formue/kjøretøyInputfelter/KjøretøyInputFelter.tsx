@@ -8,7 +8,7 @@ import styles from './kjøretøyInputFelter.module.less';
 
 export const kjøretøyMessages = {
     'kjøretøy.regNr': 'Registreringsnummer',
-    'kjøretøy.verdi': 'Kjøretøyets verdi',
+    'kjøretøy.verdi': 'Kjøretøyets verdi i norske kroner',
 
     'button.fjern.kjøretøy': 'Fjern kjøretøy',
     'button.leggTil.kjøretøy': 'Legg til annet kjøretøy',
