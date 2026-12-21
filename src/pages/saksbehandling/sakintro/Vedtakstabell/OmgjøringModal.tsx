@@ -2,7 +2,8 @@ import * as RemoteData from '@devexperts/remote-data-ts';
 import { Alert, BodyShort, Button, Heading, Modal, Select } from '@navikt/ds-react';
 import { useEffect } from 'react';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
-import { ApiResult } from '~src/lib/hooks';
+import * as VedtakActions from '~src/features/VedtakActions';
+import { ApiResult, useAsyncActionCreator } from '~src/lib/hooks';
 import { useI18n } from '~src/lib/i18n';
 import { Klage } from '~src/types/Klage';
 import { OmgjøringsGrunn, OmgjøringsÅrsak } from '~src/types/Revurdering';
@@ -24,17 +25,25 @@ export const OmgjøringModal = ({
     redigerer = false,
     initialValues,
     onOppdatert,
+    sakId,
+    behandlingId,
 }: {
     åpenModal: boolean;
     setÅpenModal: (åpen: boolean) => void;
-    startNyBehandling: (formdata: Omgjøringsform) => void;
-    startNysøknadsbehandlingStatus: ApiResult<Søknadsbehandling>;
+    startNyBehandling?: (formdata: Omgjøringsform) => void;
+    startNysøknadsbehandlingStatus?: ApiResult<Søknadsbehandling>;
     klager: Klage[];
     redigerer?: boolean;
     initialValues?: Omgjøringsform;
     onOppdatert?: () => void;
+    sakId?: string;
+    behandlingId?: string;
 }) => {
     const { formatMessage } = useI18n({ messages });
+    const [oppdaterOmgjøringsStatus, oppdaterOmgjørings] = useAsyncActionCreator(
+        VedtakActions.oppdaterOmgjøringsårsakOgGrunn,
+    );
+    const status = redigerer ? oppdaterOmgjøringsStatus : (startNysøknadsbehandlingStatus ?? RemoteData.initial);
     const form = useForm<Omgjøringsform>({
         defaultValues: initialValues,
     });
@@ -47,10 +56,16 @@ export const OmgjøringModal = ({
     }, [åpenModal, initialValues, form.reset]);
 
     const onSubmit = (formdata: Omgjøringsform) => {
-        startNyBehandling({
+        const body = {
             ...formdata,
             klageId: formdata.omgjøringsårsak === OmgjøringsÅrsak.OMGJØRING_EGET_TILTAK ? undefined : formdata.klageId,
-        });
+        };
+        if (redigerer) {
+            if (!sakId || !behandlingId) return;
+            oppdaterOmgjørings({ sakId, behandlingId, body });
+        } else {
+            startNyBehandling?.(body);
+        }
     };
 
     const omgjøringsÅrsak = form.watch('omgjøringsårsak');
@@ -58,11 +73,11 @@ export const OmgjøringModal = ({
         <Modal
             open={åpenModal}
             onClose={() => {
-                if (redigerer && RemoteData.isPending(startNysøknadsbehandlingStatus)) {
+                if (redigerer && RemoteData.isPending(status)) {
                     return;
                 }
                 setÅpenModal(false);
-                if (redigerer && RemoteData.isSuccess(startNysøknadsbehandlingStatus)) {
+                if (redigerer && RemoteData.isSuccess(status)) {
                     onOppdatert?.();
                 }
             }}
@@ -162,19 +177,19 @@ export const OmgjøringModal = ({
                                 </Select>
                             )}
                         />
-                        <Button type="submit" loading={RemoteData.isPending(startNysøknadsbehandlingStatus)}>
+                        <Button type="submit" loading={RemoteData.isPending(status)}>
                             {redigerer ? 'Lagre endringer' : 'Lagre'}
                         </Button>
-                        {RemoteData.isSuccess(startNysøknadsbehandlingStatus) && (
+                        {RemoteData.isSuccess(status) && (
                             <BodyShort>
                                 {redigerer
                                     ? formatMessage('info.oppdatert.omgjøring')
                                     : formatMessage('info.opprettet.omgjøring')}
                             </BodyShort>
                         )}
-                        {RemoteData.isFailure(startNysøknadsbehandlingStatus) && (
+                        {RemoteData.isFailure(status) && (
                             <Alert variant="error">
-                                {`Vi kunne ikke ${redigerer ? 'oppdatere' : 'opprette'} omgjøringen nå. Feil: ${startNysøknadsbehandlingStatus.error.body.message}`}
+                                {`Vi kunne ikke ${redigerer ? 'oppdatere' : 'opprette'} omgjøringen nå. Feil: ${status.error.body.message}`}
                             </Alert>
                         )}
                     </form>

@@ -5,7 +5,6 @@ import * as Ord from 'fp-ts/Ord';
 import * as S from 'fp-ts/string';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import * as VedtakActions from 'src/features/VedtakActions';
 import * as behandlingsApi from '~src/api/behandlingApi';
 import * as revurderingApi from '~src/api/revurderingApi';
 import ApiErrorAlert from '~src/components/apiErrorAlert/ApiErrorAlert';
@@ -240,9 +239,6 @@ const SøknadOgSøknadsbehandlingKnapper = (props: {
     }, [søknadsbehandling?.omgjøringsårsak, søknadsbehandling?.omgjøringsgrunn, tilknyttetKlageId]);
 
     const [åpenOmgjøringsModal, setÅpenOmgjøringsModal] = useState(false);
-    const [oppdaterOmgjøringStatus, oppdaterOmgjøring] = useAsyncActionCreator(
-        VedtakActions.oppdaterOmgjøringsårsakOgGrunn,
-    );
     const [, hentSak] = useAsyncActionCreator(fetchSakByIdEllerNummer);
 
     if (props.b.søknadsbehandling && erSøknadsbehandlingTilAttestering(props.b.søknadsbehandling)) {
@@ -369,18 +365,12 @@ const SøknadOgSøknadsbehandlingKnapper = (props: {
             {erOmgjøring && søknadsbehandling && (
                 <OmgjøringModal
                     redigerer
+                    sakId={props.sakId}
+                    behandlingId={søknadsbehandling.id}
                     initialValues={initialValues}
                     klager={props.klager}
                     åpenModal={åpenOmgjøringsModal}
                     setÅpenModal={setÅpenOmgjøringsModal}
-                    startNysøknadsbehandlingStatus={oppdaterOmgjøringStatus}
-                    startNyBehandling={(form) => {
-                        oppdaterOmgjøring({
-                            sakId: props.sakId,
-                            behandlingId: søknadsbehandling.id,
-                            body: form,
-                        });
-                    }}
                     onOppdatert={() => {
                         hentSak({ sakId: props.sakId });
                     }}
