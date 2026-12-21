@@ -38,10 +38,6 @@ const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode
                     Sist lagrede simuleringsresultat
                 </Heading>
                 <BodyShort>Simulert {formatDateTime(simulering.simulert)}.</BodyShort>
-                <BodyShort>
-                    Simuleringsperiode: {formatDate(simulering.simuleringsperiode.fraOgMed)}–
-                    {formatDate(simulering.simuleringsperiode.tilOgMed)}.
-                </BodyShort>
             </div>
             {simulering.infomelding?.trim() && <Alert variant="info">{simulering.infomelding}</Alert>}
             {!harPosteringer && (
@@ -99,7 +95,7 @@ const BeregnedeMånedsbeløp = ({ måneder }: { måneder: unknown }) => {
     return (
         <div>
             <Table size="small" className={styles.simuleringstabell}>
-                <caption>Beregningen som ble simulert. Beløp før skatt.</caption>
+                <caption>Beløp før skatt.</caption>
                 <Table.Header>
                     <Table.Row>
                         <Table.HeaderCell scope="col">Måned</Table.HeaderCell>
