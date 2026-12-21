@@ -20,7 +20,7 @@ export default {
     'henterInnInfo.viHenter.oppholdstillatelse': 'oppholdstillatelse fra UDI',
     'henterInnInfo.brukerTidligereOpplysninger':
         'Hvis det er nødvendig kan vi bruke opplysninger du har gitt oss før, eller som du har gitt oss i andre sammenhenger.',
-    'henterInnInfo.personvernLinkTekst': 'Mer om hvordan NAV håndterer dine personopplysninger',
+    'henterInnInfo.personvernLinkTekst': 'Mer om hvordan Nav håndterer dine personopplysninger',
 
     'knapp.neste': 'Neste',
 

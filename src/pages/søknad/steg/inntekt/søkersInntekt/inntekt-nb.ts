@@ -1,13 +1,13 @@
 export default {
     'legend.fremtidigInntekt': 'Fremtidig inntekt',
-    'legend.andreUtbetalingerFraNav': 'Andre utbetalinger fra NAV',
+    'legend.andreUtbetalingerFraNav': 'Andre utbetalinger fra Nav',
     'legend.andreUtbetalinger': 'Utbetalinger fra andre steder',
 
     'forventerInntekt.label': 'Forventer du å ha arbeidsinntekt fremover?',
     'forventerInntekt.hjelpetekst': 'Gjelder all inntekt i Norge og utlandet.',
     'forventerInntekt.beløp': 'Hvor mye regner du med å tjene i måneden?',
 
-    'andreYtelserINAV.label': 'Har du andre ytelser i NAV?',
+    'andreYtelserINAV.label': 'Har du andre ytelser i Nav?',
     'andreYtelserINAV.ytelse': 'Hvilke ytelser?',
     'andreYtelserINAV.beløp': 'Hvor mye penger får du utbetalt i måneden?',
 
@@ -18,5 +18,5 @@ export default {
 
     'trygdeytelserIUtlandet.label': 'Har du trygdeytelser fra andre land?',
 
-    'mottarPensjon.label': 'Får du tjenestepensjon eller pensjon som ikke er fra NAV?',
+    'mottarPensjon.label': 'Får du tjenestepensjon eller pensjon som ikke er fra Nav?',
 };

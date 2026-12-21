@@ -32,7 +32,7 @@ export const velgbareFradragskategoriMessages: { [key in VelgbareFradragskategor
 };
 
 export const ikkeVelgbareFradragskategoriMessages: { [key in IkkeVelgbareFradragskategorier]: string } = {
-    [IkkeVelgbareFradragskategorier.NAVytelserTilLivsopphold]: 'NAV-ytelser til livsopphold',
+    [IkkeVelgbareFradragskategorier.NAVytelserTilLivsopphold]: 'Nav-ytelser til livsopphold',
     [IkkeVelgbareFradragskategorier.ForventetInntekt]: 'Forventet inntekt etter uførhet',
     [IkkeVelgbareFradragskategorier.BeregnetFradragEPS]: 'Ektefelle/samboer totalt',
     [IkkeVelgbareFradragskategorier.UnderMinstenivå]: 'Beløp under minstegrense for utbetaling',

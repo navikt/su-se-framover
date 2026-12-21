@@ -55,7 +55,7 @@ export const inntektsValideringSchema = (formueTilhører: 'søker' | 'eps') => {
                 then: yup.array().min(1).required(),
                 otherwise: yup.array().max(0),
             }),
-        andreYtelserINav: yup.boolean().nullable().required(`Fyll ut om ${tilhører} har andre ytelser i NAV`),
+        andreYtelserINav: yup.boolean().nullable().required(`Fyll ut om ${tilhører} har andre ytelser i Nav`),
         andreYtelserINavYtelse: yup
             .string()
             .nullable()
