@@ -98,25 +98,28 @@ const HistoriskInfotrygdRevurdering = () => {
                                     {RemoteData.isFailure(oppfriskStatus) && (
                                         <HistoriskAlderssakApiErrorAlert error={oppfriskStatus.error} />
                                     )}
-                                    {gjeldendeRevurdering.status !== 'AVSLUTTET' &&
-                                        gjeldendeRevurdering.status !== 'ATTESTERT' && (
-                                            <HistoriskInfotrygdBeregning
-                                                behandling={gjeldendeRevurdering}
-                                                beregnStatus={beregnStatus}
-                                                onBeregn={beregn}
-                                                disabled={
-                                                    RemoteData.isPending(simuleringsstatus) ||
-                                                    RemoteData.isPending(oppfriskStatus)
-                                                }
-                                                onOppdatert={(behandling) => {
-                                                    setBeregnetBehandling(behandling);
-                                                    nullstillSimulering();
-                                                }}
-                                            />
-                                        )}
+                                    {!['AVSLUTTET', 'ATTESTERT', 'IVERKSATT'].includes(gjeldendeRevurdering.status) && (
+                                        <HistoriskInfotrygdBeregning
+                                            behandling={gjeldendeRevurdering}
+                                            beregnStatus={beregnStatus}
+                                            onBeregn={beregn}
+                                            disabled={
+                                                RemoteData.isPending(simuleringsstatus) ||
+                                                RemoteData.isPending(oppfriskStatus)
+                                            }
+                                            onOppdatert={(behandling) => {
+                                                setBeregnetBehandling(behandling);
+                                                nullstillSimulering();
+                                            }}
+                                        />
+                                    )}
                                     <HistoriskInfotrygdEtterBeregning
                                         behandling={gjeldendeRevurdering}
                                         onOppdatert={() => lastRevurderingPåNytt(gjeldendeRevurdering.id)}
+                                        onIverksatt={(behandling) => {
+                                            setBeregnetBehandling(behandling);
+                                            lastRevurderingPåNytt(gjeldendeRevurdering.id);
+                                        }}
                                         simuleringsstatus={simuleringsstatus}
                                         onSimuler={(id) => simuler(id, setBeregnetBehandling)}
                                         disabled={

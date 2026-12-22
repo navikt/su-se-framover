@@ -1,7 +1,7 @@
 import * as RemoteData from '@devexperts/remote-data-ts';
 import { Alert, Box, Button, Heading, Textarea, VStack } from '@navikt/ds-react';
 import { useState } from 'react';
-import { attesterHistoriskRevurdering, underkjennHistoriskRevurdering } from '~src/api/historiskAlderssakApi';
+import { iverksettHistoriskRevurdering, underkjennHistoriskRevurdering } from '~src/api/historiskAlderssakApi';
 import { useUserContext } from '~src/context/userContext';
 import { useApiCall } from '~src/lib/hooks';
 import { HistoriskInfotrygdRevurdering } from '~src/types/HistoriskInfotrygdRevurdering';
@@ -10,6 +10,8 @@ import HistoriskAlderssakApiErrorAlert from './HistoriskAlderssakApiErrorAlert';
 interface Props {
     behandling: HistoriskInfotrygdRevurdering;
     onOppdatert: () => void;
+    onIverksatt: (behandling: HistoriskInfotrygdRevurdering) => void;
+    disabled: boolean;
 }
 
 const HistoriskInfotrygdAttestantHandlinger = (props: Props) => {
@@ -17,19 +19,20 @@ const HistoriskInfotrygdAttestantHandlinger = (props: Props) => {
     const [begrunnelse, setBegrunnelse] = useState('');
     const [begrunnelseFeil, setBegrunnelseFeil] = useState<string>();
     const [underkjennStatus, underkjenn] = useApiCall(underkjennHistoriskRevurdering);
-    const [attesterStatus, attester] = useApiCall(attesterHistoriskRevurdering);
-    const kallPågår = RemoteData.isPending(attesterStatus) || RemoteData.isPending(underkjennStatus);
+    const [iverksettStatus, iverksett] = useApiCall(iverksettHistoriskRevurdering);
+    const kallPågår = props.disabled || RemoteData.isPending(iverksettStatus) || RemoteData.isPending(underkjennStatus);
     const manglerIdent = !bruker.navIdent || !props.behandling.saksbehandler;
     const erEgenBehandling = bruker.navIdent === props.behandling.saksbehandler;
-    const kanAttestere = !manglerIdent && bruker.isAttestant && !erEgenBehandling;
+    const kanBehandle = !manglerIdent && bruker.isAttestant && !erEgenBehandling;
+    const visUnderkjenning = props.behandling.status === 'TIL_ATTESTERING';
     const lesemelding = manglerIdent
         ? 'Mangler opplysninger om innlogget bruker eller behandlingens saksbehandler. Hent behandlingen på nytt.'
         : erEgenBehandling
-          ? 'Du er saksbehandler på denne behandlingen. En annen attestant må attestere eller underkjenne den.'
-          : 'Du må ha attestantrollen for å attestere eller underkjenne behandlingen.';
+          ? 'Du er saksbehandler på denne behandlingen. En annen attestant må behandle den.'
+          : 'Du må ha attestantrollen for å behandle denne revurderingen.';
 
     const handleUnderkjenn = () => {
-        if (!kanAttestere || kallPågår) return;
+        if (!kanBehandle || !visUnderkjenning || kallPågår) return;
         const trimmetBegrunnelse = begrunnelse.trim();
         if (!trimmetBegrunnelse) {
             setBegrunnelseFeil('Skriv hvorfor behandlingen underkjennes.');
@@ -45,42 +48,46 @@ const HistoriskInfotrygdAttestantHandlinger = (props: Props) => {
                 <Heading level="2" size="medium">
                     Attestering
                 </Heading>
-                {!kanAttestere ? (
+                {!kanBehandle ? (
                     <Alert variant={manglerIdent ? 'warning' : 'info'}>{lesemelding}</Alert>
                 ) : (
                     <>
-                        <Textarea
-                            label="Begrunnelse for underkjenning"
-                            value={begrunnelse}
-                            onChange={(event) => setBegrunnelse(event.target.value)}
-                            error={begrunnelseFeil}
-                        />
-                        {RemoteData.isFailure(underkjennStatus) && (
-                            <HistoriskAlderssakApiErrorAlert error={underkjennStatus.error} />
+                        {visUnderkjenning && (
+                            <>
+                                <Textarea
+                                    label="Begrunnelse for underkjenning"
+                                    value={begrunnelse}
+                                    onChange={(event) => setBegrunnelse(event.target.value)}
+                                    error={begrunnelseFeil}
+                                />
+                                {RemoteData.isFailure(underkjennStatus) && (
+                                    <HistoriskAlderssakApiErrorAlert error={underkjennStatus.error} />
+                                )}
+                            </>
                         )}
-                        {RemoteData.isFailure(attesterStatus) && (
-                            <HistoriskAlderssakApiErrorAlert error={attesterStatus.error} />
+                        {RemoteData.isFailure(iverksettStatus) && (
+                            <HistoriskAlderssakApiErrorAlert error={iverksettStatus.error} />
                         )}
                         <VStack gap="3" align="start">
                             <Button
                                 type="button"
-                                loading={RemoteData.isPending(attesterStatus)}
-                                disabled={RemoteData.isPending(underkjennStatus)}
-                                onClick={() =>
-                                    kanAttestere && !kallPågår && attester(props.behandling.id, props.onOppdatert)
-                                }
+                                loading={RemoteData.isPending(iverksettStatus)}
+                                disabled={kallPågår}
+                                onClick={() => !kallPågår && iverksett(props.behandling.id, props.onIverksatt)}
                             >
-                                Attester behandlingsgrunnlaget
+                                Iverksett
                             </Button>
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                loading={RemoteData.isPending(underkjennStatus)}
-                                disabled={RemoteData.isPending(attesterStatus)}
-                                onClick={handleUnderkjenn}
-                            >
-                                Underkjenn
-                            </Button>
+                            {visUnderkjenning && (
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    loading={RemoteData.isPending(underkjennStatus)}
+                                    disabled={kallPågår}
+                                    onClick={handleUnderkjenn}
+                                >
+                                    Underkjenn
+                                </Button>
+                            )}
                         </VStack>
                     </>
                 )}
