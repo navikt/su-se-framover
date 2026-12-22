@@ -32,7 +32,7 @@ import { pipe } from '~src/lib/fp';
 import { useApiCall, useAsyncActionCreator } from '~src/lib/hooks';
 import { useI18n } from '~src/lib/i18n';
 import * as Routes from '~src/lib/routes';
-import { OmgjøringModal } from '~src/pages/saksbehandling/sakintro/Vedtakstabell/OmgjøringModal.tsx';
+import { RedigerOgjøringModal } from '~src/pages/saksbehandling/sakintro/Vedtakstabell/OmgjøringModal.tsx';
 import { Klage } from '~src/types/Klage';
 import { ManuellTilbakekrevingsbehandling } from '~src/types/ManuellTilbakekrevingsbehandling';
 import { Regulering, Reguleringsstatus, Reguleringstype } from '~src/types/Regulering';
@@ -362,9 +362,8 @@ const SøknadOgSøknadsbehandlingKnapper = (props: {
                     </LinkAsButton>
                 )}
             </div>
-            {erOmgjøring && søknadsbehandling && (
-                <OmgjøringModal
-                    redigerer
+            {erOmgjøring && søknadsbehandling && initialValues && (
+                <RedigerOgjøringModal
                     sakId={props.sakId}
                     behandlingId={søknadsbehandling.id}
                     initialValues={initialValues}
