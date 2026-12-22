@@ -196,11 +196,11 @@ export async function underkjennHistoriskRevurdering(args: {
     });
 }
 
-export async function attesterHistoriskRevurdering(
+export async function iverksettHistoriskRevurdering(
     revurderingId: string,
 ): Promise<ApiClientResult<HistoriskInfotrygdRevurdering>> {
     return apiClient({
-        url: `/historisk/alderssak/revurderinger/${revurderingId}/attester`,
+        url: `/historisk/alderssak/revurderinger/${revurderingId}/iverksett`,
         method: 'POST',
     });
 }

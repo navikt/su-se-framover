@@ -9,6 +9,7 @@ const statusTekst: Record<HistoriskInfotrygdRevurderingType['status'], string> =
     SIMULERT: 'Simulert',
     TIL_ATTESTERING: 'Til attestering',
     ATTESTERT: 'Attestert',
+    IVERKSATT: 'Iverksatt',
     UNDERKJENT: 'Underkjent',
     AVSLUTTET: 'Avsluttet',
 };

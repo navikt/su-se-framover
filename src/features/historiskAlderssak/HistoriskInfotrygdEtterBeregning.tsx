@@ -11,18 +11,19 @@ import HistoriskInfotrygdVedtaksbrev from './HistoriskInfotrygdVedtaksbrev';
 interface Props {
     behandling: HistoriskInfotrygdRevurdering;
     onOppdatert: () => void;
+    onIverksatt: (behandling: HistoriskInfotrygdRevurdering) => void;
     simuleringsstatus: ApiResult<HistoriskInfotrygdRevurdering>;
     onSimuler: (revurderingId: string) => void;
     disabled: boolean;
 }
 
 const HistoriskInfotrygdEtterBeregning = (props: Props) => {
-    if (!['BEREGNET', 'SIMULERT', 'UNDERKJENT', 'TIL_ATTESTERING', 'ATTESTERT'].includes(props.behandling.status)) {
-        return null;
-    }
+    const erRedigerbar = ['BEREGNET', 'SIMULERT', 'UNDERKJENT'].includes(props.behandling.status);
+    const visAttestantHandlinger = ['TIL_ATTESTERING', 'ATTESTERT'].includes(props.behandling.status);
+    if (!erRedigerbar && !visAttestantHandlinger && props.behandling.status !== 'IVERKSATT') return null;
+
     const harSimulering = (props.behandling.simulering?.resultat.perioder.length ?? 0) > 0;
     const harGyldigSimulering = harSimulering && props.behandling.status !== 'BEREGNET';
-    const erRedigerbar = ['BEREGNET', 'SIMULERT', 'UNDERKJENT'].includes(props.behandling.status);
     const kallPågår = props.disabled || RemoteData.isPending(props.simuleringsstatus);
     const behandlingsProps = { behandling: props.behandling, onOppdatert: props.onOppdatert };
 
@@ -40,8 +41,12 @@ const HistoriskInfotrygdEtterBeregning = (props: Props) => {
                 onSimuler={props.onSimuler}
                 disabled={props.disabled}
             />
-            {props.behandling.status === 'TIL_ATTESTERING' && (
-                <HistoriskInfotrygdAttestantHandlinger {...behandlingsProps} />
+            {visAttestantHandlinger && (
+                <HistoriskInfotrygdAttestantHandlinger
+                    {...behandlingsProps}
+                    onIverksatt={props.onIverksatt}
+                    disabled={kallPågår}
+                />
             )}
             {erRedigerbar && harGyldigSimulering && (
                 <Fieldset legend="Vedtaksbrev og attestering" hideLegend disabled={kallPågår}>

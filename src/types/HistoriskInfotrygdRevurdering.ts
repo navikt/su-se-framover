@@ -6,6 +6,7 @@ export type HistoriskInfotrygdRevurderingStatus =
     | 'SIMULERT'
     | 'TIL_ATTESTERING'
     | 'ATTESTERT'
+    | 'IVERKSATT'
     | 'UNDERKJENT'
     | 'AVSLUTTET';
 
