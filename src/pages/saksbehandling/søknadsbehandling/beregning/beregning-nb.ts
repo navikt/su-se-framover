@@ -15,7 +15,7 @@ export default {
     'display.fraSøknad.inntekt.oppfordring': 'Sjekk om oppgitt inntekt samsvarer med den faktiske inntekten.',
 
     'display.fraSøknad.inntekt.forventetInntekt': 'Forventet arbeidsinntekt',
-    'display.fraSøknad.inntekt.andreYtelserINav': 'Andre ytelser fra NAV',
+    'display.fraSøknad.inntekt.andreYtelserINav': 'Andre ytelser fra Nav',
     'display.fraSøknad.inntekt.søktAndreYtelserIkkeBehandletBegrunnelse': 'Søkt om andre trygdeytelser',
     'display.fraSøknad.inntekt.trygdeytelserIUtlandet': 'Trygdeytelser i utlandet',
     'display.fraSøknad.inntekt.pensjon': 'Tjenestepensjon og/eller pensjonssparing',

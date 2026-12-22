@@ -1,9 +1,9 @@
 export default {
     'info.kontaktinfo.tittel': 'Kontaktinformasjon i kontakt- og reservasjonsregisteret',
     'info.kontaktinfo.mangler': 'Finner ingen registrert informasjon i kontakt- og reservasjonsregisteret',
-    'info.telefon.tittel': 'Registrert telefonnummer på søker i NAV',
+    'info.telefon.tittel': 'Registrert telefonnummer på søker i Nav',
     'info.telefon.body':
-        'Hvis telefonnummer eller e-post ikke stemmer må dette enten oppdateres i kontakt-og reservasjonsregisteret eller registreres i NAV sin persondataløsning (PDL)',
+        'Hvis telefonnummer eller e-post ikke stemmer må dette enten oppdateres i kontakt-og reservasjonsregisteret eller registreres i Nav sin persondataløsning (PDL)',
     'info.kontaktform.tittel': 'Kontaktform',
     'info.kontaktform.body':
         'Hvis søker ønsker å endre kontaktform kan dette gjøres på https://www.norge.no/reservasjon.',

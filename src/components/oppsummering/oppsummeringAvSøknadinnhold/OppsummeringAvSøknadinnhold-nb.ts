@@ -67,7 +67,7 @@ export default {
     ...delerBoligMedMessages,
 
     'inntektOgPensjon.forventerArbeidsinntekt': 'Forventer du å ha arbeidsinntekt fremover?',
-    'inntektOgPensjon.andreYtelserINav': 'Har du andre ytelser i NAV?',
+    'inntektOgPensjon.andreYtelserINav': 'Har du andre ytelser i Nav?',
     'inntektOgPensjon.andreYtelserIkkeBehandlet': 'Har du søkt om andre trygdeytelser som ikke er behandlet?',
     'inntektOgPensjon.ytelserIUtlandet': 'Har du trygdeytelser i utlandet?',
     'inntektOgPensjon.ytelserIUtlandet.type': 'Type',

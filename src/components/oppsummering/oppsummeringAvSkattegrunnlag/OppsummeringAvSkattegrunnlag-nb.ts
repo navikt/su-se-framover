@@ -48,7 +48,7 @@ export default {
     annenSkattepliktigKapitalinntektFraVirtuellValuta:
         'Annen skattepliktig kapitalinntekt fra virtuell valuta / kryptovaluta',
     arbeidsavklaringspenger: 'Arbeidsavklaringspenger',
-    arbeidsinntektFraKompensasjonsytelseUtbetaltAvNav: 'Lønnsinntekt av kompensasjon fra NAV',
+    arbeidsinntektFraKompensasjonsytelseUtbetaltAvNav: 'Lønnsinntekt av kompensasjon fra Nav',
     avkortetFordelVedElektroniskKommunikasjon: 'Fordel elektronisk kommunikasjon',
     barnepensjonFraAndreEnnFolketrygden: 'Barnepensjon fra andre enn folketrygden',
     barnepensjonFraFolketrygden: 'Barnepensjon fra folketrygden',
@@ -166,11 +166,11 @@ export default {
     minstefradragIInntektTilBarn: 'Minstefradrag i barns inntekt',
     mottattFesteavgift: 'Mottatt festeavgift',
     naeringsinntektFraKompensasjonsytelseUtbetaltAvNavInnenAnnenNaering:
-        'Næringsinntekt av kompensasjon fra NAV - annen næring',
+        'Næringsinntekt av kompensasjon fra Nav - annen næring',
     naeringsinntektFraKompensasjonsytelseUtbetaltAvNavInnenBarnepassIBarnepasserensHjem:
-        'Næringsinntekt av kompensasjon fra NAV - barnepass i barnepasserens hjem',
+        'Næringsinntekt av kompensasjon fra Nav - barnepass i barnepasserens hjem',
     naeringsinntektFraKompensasjonsytelseUtbetaltAvNavInnenFiskeOgFangst:
-        'Næringsinntekt av kompensasjon fra NAV - fiske og fangst',
+        'Næringsinntekt av kompensasjon fra Nav - fiske og fangst',
     negativAlminneligInntektOverfoertFraEktefelle: 'Negativ alminnelig inntekt overført fra ektefelle',
     negativAlminneligInntektOverfoertTilEktefelle: 'Negativ alminnelig inntekt overført til ektefelle',
     negativFormueOverfoertFraEktefelle: 'Negativ formue overført fra ektefelle',
@@ -230,11 +230,11 @@ export default {
         'Pensjon fra annen EØS-stat som tilsvarer alderspensjon og AFP i Norge',
     pensjonsinntektOmfattetAvLoennstrekkordningen: 'Pensjoner - Svalbard',
     personinntektFraKompensasjonsytelseUtbetaltAvNavInnenAnnenNaering:
-        'Personinntekt av kompensasjon fra NAV - annen næring',
+        'Personinntekt av kompensasjon fra Nav - annen næring',
     personinntektFraKompensasjonsytelseUtbetaltAvNavInnenBarnepassIBarnepasserensHjem:
-        'Personinntekt av kompensasjon fra NAV - barnepass i barnepasserens hjem',
+        'Personinntekt av kompensasjon fra Nav - barnepass i barnepasserens hjem',
     personinntektFraKompensasjonsytelseUtbetaltAvNavInnenFiskeOgFangst:
-        'Personinntekt av kompensasjon fra NAV - fiske og fangst',
+        'Personinntekt av kompensasjon fra Nav - fiske og fangst',
     personinntektFraSDFInnenAnnenNaering: 'Arbeidsgodtgjørelse fra selskap med deltakerfastsetting',
     personinntektFraSDFInnenFiskeEllerBarnepassIBarnepasserensHjem:
         'Arbeidsgodtgjørelse fra selskap med deltakerfastsetting innen fiske eller familiebarnehage',
