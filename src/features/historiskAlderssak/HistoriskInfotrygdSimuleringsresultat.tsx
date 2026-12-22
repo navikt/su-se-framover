@@ -1,9 +1,23 @@
-import { Alert, BodyShort, Button, ExpansionCard, Heading, Label, Modal, Table, VStack } from '@navikt/ds-react';
+import {
+    Accordion,
+    Alert,
+    BodyShort,
+    Button,
+    ExpansionCard,
+    Heading,
+    Label,
+    Modal,
+    Table,
+    VStack,
+} from '@navikt/ds-react';
 import { useRef } from 'react';
 
-import { HistoriskInfotrygdSimulering } from '~src/types/HistoriskInfotrygdRevurdering';
+import type {
+    HistoriskInfotrygdBeregnetMånedsbeløp,
+    HistoriskInfotrygdSimulering,
+} from '~src/types/HistoriskInfotrygdRevurdering';
 import { Periode } from '~src/types/Periode';
-import { formatDate, formatDateTime } from '~src/utils/date/dateUtils';
+import { formatDate, formatDateTime, formatMonthYear, parseNonNullableIsoDateOnly } from '~src/utils/date/dateUtils';
 import { formatCurrency } from '~src/utils/format/formatUtils';
 
 import styles from './HistoriskAlderssakVisning.module.less';
@@ -15,6 +29,7 @@ interface Props {
 
 const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode }: Props) => {
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const harPosteringer = simulering.resultat.perioder.length > 0;
 
     return (
         <VStack gap="4">
@@ -23,33 +38,100 @@ const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode
                     Sist lagrede simuleringsresultat
                 </Heading>
                 <BodyShort>Simulert {formatDateTime(simulering.simulert)}.</BodyShort>
-                <BodyShort>
-                    Simuleringsperiode: {formatDate(simulering.simuleringsperiode.fraOgMed)}–
-                    {formatDate(simulering.simuleringsperiode.tilOgMed)}.
-                </BodyShort>
             </div>
             {simulering.infomelding?.trim() && <Alert variant="info">{simulering.infomelding}</Alert>}
-            <BodyShort>
-                Samlet beløp i simuleringsresponsen for faggruppe {simulering.resultat.faggruppe}:{' '}
-                {formatCurrency(simulering.resultat.beløp)}. Dette er ikke nødvendigvis beløpet for supplerende stønad.
-            </BodyShort>
-            {simulering.resultat.perioder.length === 0 ? (
+            {!harPosteringer && (
                 <Alert variant="error">Simuleringsresultatet mangler perioder. Hent behandlingen på nytt.</Alert>
-            ) : (
-                <>
-                    <div>
-                        <Button type="button" variant="tertiary" onClick={() => dialogRef.current?.showModal()}>
-                            Detaljert
-                        </Button>
-                    </div>
-                    <Modal ref={dialogRef} header={{ heading: 'Detaljert simulering' }} width={1000}>
-                        <Modal.Body>
-                            <Simuleringsdetaljer simulering={simulering} revurderingsperiode={revurderingsperiode} />
-                        </Modal.Body>
-                    </Modal>
-                </>
             )}
+            <div>
+                <Button type="button" variant="tertiary" onClick={() => dialogRef.current?.showModal()}>
+                    Se simulering
+                </Button>
+            </div>
+            <Modal ref={dialogRef} header={{ heading: 'Simulering' }} width={1000}>
+                <Modal.Body>
+                    <VStack gap="6">
+                        <BeregnedeMånedsbeløp måneder={simulering.beregnedeMånedsbeløp} />
+                        {harPosteringer && (
+                            <Accordion>
+                                <Accordion.Item>
+                                    <Accordion.Header>Vis tekniske posteringer</Accordion.Header>
+                                    <Accordion.Content>
+                                        <Simuleringsdetaljer
+                                            simulering={simulering}
+                                            revurderingsperiode={revurderingsperiode}
+                                        />
+                                    </Accordion.Content>
+                                </Accordion.Item>
+                            </Accordion>
+                        )}
+                    </VStack>
+                </Modal.Body>
+            </Modal>
         </VStack>
+    );
+};
+
+const erBeregnetMånedsbeløp = (verdi: unknown): verdi is HistoriskInfotrygdBeregnetMånedsbeløp =>
+    typeof verdi === 'object' &&
+    verdi !== null &&
+    'måned' in verdi &&
+    typeof verdi.måned === 'string' &&
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(verdi.måned) &&
+    'gammeltBeløp' in verdi &&
+    Number.isFinite(verdi.gammeltBeløp) &&
+    'nyttBeløp' in verdi &&
+    Number.isFinite(verdi.nyttBeløp) &&
+    'differanse' in verdi &&
+    Number.isFinite(verdi.differanse);
+
+const BeregnedeMånedsbeløp = ({ måneder }: { måneder: unknown }) => {
+    if (!Array.isArray(måneder) || måneder.length === 0 || !måneder.every(erBeregnetMånedsbeløp)) {
+        return (
+            <Alert variant="error">Simuleringsresultatet mangler gyldige månedsbeløp. Hent behandlingen på nytt.</Alert>
+        );
+    }
+
+    return (
+        <div>
+            <Table size="small" className={styles.simuleringstabell}>
+                <caption>Beløp før skatt.</caption>
+                <Table.Header>
+                    <Table.Row>
+                        <Table.HeaderCell scope="col">Måned</Table.HeaderCell>
+                        <Table.HeaderCell scope="col" align="right">
+                            Tidligere beløp
+                        </Table.HeaderCell>
+                        <Table.HeaderCell scope="col" align="right">
+                            Ny beregnet ytelse
+                        </Table.HeaderCell>
+                        <Table.HeaderCell scope="col" align="right">
+                            Differanse
+                        </Table.HeaderCell>
+                        <Table.HeaderCell scope="col">Beregnet resultat</Table.HeaderCell>
+                    </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                    {måneder.map(({ måned, gammeltBeløp, nyttBeløp, differanse }) => (
+                        <Table.Row key={måned}>
+                            <Table.HeaderCell scope="row">
+                                {formatMonthYear(parseNonNullableIsoDateOnly(`${måned}-01`))}
+                            </Table.HeaderCell>
+                            <Table.DataCell align="right">{formatCurrency(gammeltBeløp)}</Table.DataCell>
+                            <Table.DataCell align="right">{formatCurrency(nyttBeløp)}</Table.DataCell>
+                            <Table.DataCell align="right">{formatCurrency(differanse)}</Table.DataCell>
+                            <Table.DataCell>
+                                {differanse > 0
+                                    ? `Etterbetaling: ${formatCurrency(differanse)}`
+                                    : differanse < 0
+                                      ? `Feilutbetaling: ${formatCurrency(-differanse)}`
+                                      : 'Ingen endring'}
+                            </Table.DataCell>
+                        </Table.Row>
+                    ))}
+                </Table.Body>
+            </Table>
+        </div>
     );
 };
 

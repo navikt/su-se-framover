@@ -93,6 +93,7 @@ export default {
     'datacell.info.knapp.startBehandling': 'Start behandling',
     'datacell.info.knapp.fortsettBehandling': 'Fortsett behandling',
     'datacell.info.knapp.avsluttBehandling': 'Avslutt behandling',
+    'datacell.info.knapp.redigerOmgjøring': 'Endre omgjøring',
     'datacell.info.knapp.Fortsett': 'Fortsett',
     'datacell.info.knapp.avbryt': 'Avbryt',
     'dataCell.info.knapp.regulering.modal.tittel': 'Er du sikker på at du ønsker å lukke reguleringen?',

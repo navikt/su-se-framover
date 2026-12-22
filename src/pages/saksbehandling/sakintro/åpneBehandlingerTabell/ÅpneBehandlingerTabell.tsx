@@ -3,9 +3,8 @@ import { Button, Modal, Table } from '@navikt/ds-react';
 import * as arr from 'fp-ts/Array';
 import * as Ord from 'fp-ts/Ord';
 import * as S from 'fp-ts/string';
-import { useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-
 import * as behandlingsApi from '~src/api/behandlingApi';
 import * as revurderingApi from '~src/api/revurderingApi';
 import ApiErrorAlert from '~src/components/apiErrorAlert/ApiErrorAlert';
@@ -28,10 +27,12 @@ import {
 } from '~src/components/tabell/SuTabellUtils';
 import { useUserContext } from '~src/context/userContext';
 import * as SøknadsbehandlingActions from '~src/features/SøknadsbehandlingActions';
+import { fetchSakByIdEllerNummer } from '~src/features/saksoversikt/sak.slice.ts';
 import { pipe } from '~src/lib/fp';
 import { useApiCall, useAsyncActionCreator } from '~src/lib/hooks';
 import { useI18n } from '~src/lib/i18n';
 import * as Routes from '~src/lib/routes';
+import { RedigerOgjøringModal } from '~src/pages/saksbehandling/sakintro/Vedtakstabell/OmgjøringModal.tsx';
 import { Klage } from '~src/types/Klage';
 import { ManuellTilbakekrevingsbehandling } from '~src/types/ManuellTilbakekrevingsbehandling';
 import { Regulering, Reguleringsstatus, Reguleringstype } from '~src/types/Regulering';
@@ -54,9 +55,7 @@ import {
     hentSisteVurdertSaksbehandlingssteg,
     kanNavigeresTilOppsummering,
 } from '~src/utils/SøknadsbehandlingUtils';
-
 import messages from '../sakintro-nb';
-
 import styles from './ÅpneBehandlingerTabell.module.less';
 
 enum ÅpneBehandlingerKolonner {
@@ -67,7 +66,7 @@ enum ÅpneBehandlingerKolonner {
     mottatt_opprettet_tidspunkt = 'mottatt_opprettet_tidspunkt',
 }
 
-const ÅpneBehandlingerTabell = (props: { sakId: string; tabellBehandlinger: TabellBehandlinger }) => {
+const ÅpneBehandlingerTabell = (props: { sakId: string; tabellBehandlinger: TabellBehandlinger; klager: Klage[] }) => {
     const { formatMessage } = useI18n({ messages });
 
     const sorterTabell = (
@@ -111,12 +110,13 @@ const ÅpneBehandlingerTabell = (props: { sakId: string; tabellBehandlinger: Tab
         });
     };
 
-    const DataCellButtons = (props: { sakId: string; b: TabellBehandling }) => {
+    const DataCellButtons = (props: { sakId: string; b: TabellBehandling; klager: Klage[] }) => {
         return (
             <div>
                 {isSøknadMedEllerUtenBehandling(props.b) && (
                     <SøknadOgSøknadsbehandlingKnapper
                         sakId={props.sakId}
+                        klager={props.klager}
                         b={{
                             søknad: props.b.søknad,
                             søknadsbehandling: props.b.søknadsbehandling,
@@ -193,7 +193,7 @@ const ÅpneBehandlingerTabell = (props: { sakId: string; tabellBehandlinger: Tab
                                     </Table.DataCell>
                                     <Table.DataCell>{dataCellInfo.mottattOpprettetTidspunkt}</Table.DataCell>
                                     <Table.DataCell>
-                                        <DataCellButtons sakId={props.sakId} b={behandling} />
+                                        <DataCellButtons sakId={props.sakId} b={behandling} klager={props.klager} />
                                     </Table.DataCell>
                                 </Table.Row>
                             );
@@ -211,6 +211,7 @@ const SøknadOgSøknadsbehandlingKnapper = (props: {
     sakId: string;
     b: SøknadMedEllerUtenBehandlinger;
     førsteÅpne: boolean;
+    klager: Klage[];
 }) => {
     const user = useUserContext();
     const navigate = useNavigate();
@@ -220,6 +221,25 @@ const SøknadOgSøknadsbehandlingKnapper = (props: {
     const [returStatus, retur] = useApiCall(behandlingsApi.returnerSøknadsbehandling);
     const søknadsbehandling = props.b?.søknadsbehandling;
     const erInnvilget = getDataCellInfo(props.b).resultat === 'Innvilget';
+    const erOmgjøring = søknadsbehandling?.omgjøringsårsak != null;
+
+    const tilknyttetKlageId = props.klager.find(
+        (klage) => klage.behandlingId != null && klage.behandlingId === søknadsbehandling?.id,
+    )?.id;
+
+    const initialValues = useMemo(() => {
+        if (!søknadsbehandling?.omgjøringsårsak || !søknadsbehandling?.omgjøringsgrunn) {
+            return undefined;
+        }
+        return {
+            omgjøringsårsak: søknadsbehandling.omgjøringsårsak,
+            omgjøringGrunn: søknadsbehandling.omgjøringsgrunn,
+            klageId: tilknyttetKlageId,
+        };
+    }, [søknadsbehandling?.omgjøringsårsak, søknadsbehandling?.omgjøringsgrunn, tilknyttetKlageId]);
+
+    const [åpenOmgjøringsModal, setÅpenOmgjøringsModal] = useState(false);
+    const [, hentSak] = useAsyncActionCreator(fetchSakByIdEllerNummer);
 
     if (props.b.søknadsbehandling && erSøknadsbehandlingTilAttestering(props.b.søknadsbehandling)) {
         if (user.isAttestant && user.navIdent !== props.b.søknadsbehandling.saksbehandler) {
@@ -278,6 +298,11 @@ const SøknadOgSøknadsbehandlingKnapper = (props: {
     return (
         <>
             <div className={styles.dataCellButtonsContainer}>
+                {erOmgjøring && props.førsteÅpne && !søknadsbehandling?.erLukket && (
+                    <Button variant="secondary" size="small" onClick={() => setÅpenOmgjøringsModal(true)}>
+                        {formatMessage('datacell.info.knapp.redigerOmgjøring')}
+                    </Button>
+                )}
                 <Button
                     variant="secondary"
                     size="small"
@@ -337,6 +362,19 @@ const SøknadOgSøknadsbehandlingKnapper = (props: {
                     </LinkAsButton>
                 )}
             </div>
+            {erOmgjøring && søknadsbehandling && initialValues && (
+                <RedigerOgjøringModal
+                    sakId={props.sakId}
+                    behandlingId={søknadsbehandling.id}
+                    initialValues={initialValues}
+                    klager={props.klager}
+                    åpenModal={åpenOmgjøringsModal}
+                    setÅpenModal={setÅpenOmgjøringsModal}
+                    onOppdatert={() => {
+                        hentSak({ sakId: props.sakId });
+                    }}
+                />
+            )}
             {RemoteData.isFailure(behandlingStatus) && <ApiErrorAlert error={behandlingStatus.error} />}
         </>
     );

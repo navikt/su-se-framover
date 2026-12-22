@@ -81,6 +81,7 @@ export interface HistoriskInfotrygdRevurdering {
 export interface HistoriskInfotrygdSimulering {
     simuleringsperiode: Periode<string>;
     simulert: string;
+    beregnedeMånedsbeløp: HistoriskInfotrygdBeregnetMånedsbeløp[];
     resultat: {
         gjelderId: string;
         gjelderNavn: string;
@@ -91,6 +92,11 @@ export interface HistoriskInfotrygdSimulering {
     };
     infomelding: string | null;
 }
+
+export type HistoriskInfotrygdBeregnetMånedsbeløp = Pick<
+    HistoriskInfotrygdBeregningForMåned,
+    'måned' | 'gammeltBeløp' | 'nyttBeløp' | 'differanse'
+>;
 
 export interface HistoriskSimuleringsperiode extends Periode<string> {
     utbetalinger: HistoriskSimulertUtbetaling[];
