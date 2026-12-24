@@ -11,7 +11,10 @@ import LinkAsButton from '~src/components/linkAsButton/LinkAsButton';
 import { pipe } from '~src/lib/fp';
 import { useApiCall } from '~src/lib/hooks';
 import { HistoriskMånedsbeløpsperiode, HistoriskVedtaksperiode } from '~src/types/HistoriskAlderssak';
-import { HistoriskInfotrygdRevurdering } from '~src/types/HistoriskInfotrygdRevurdering';
+import {
+    HistoriskInfotrygdRevurdering,
+    HistoriskInfotrygdRevurderingIOversikt,
+} from '~src/types/HistoriskInfotrygdRevurdering';
 import { formatDate, formatDateTime } from '~src/utils/date/dateUtils';
 import { formatCurrency } from '~src/utils/format/formatUtils';
 
@@ -27,7 +30,7 @@ import {
     saksreferanseForVisning,
 } from './HistoriskAlderssakUtils';
 import styles from './HistoriskAlderssakVisning.module.less';
-import HistoriskInfotrygdVedtaksliste, { harGyldigeVedtaksdetaljer } from './HistoriskInfotrygdVedtaksliste';
+import HistoriskInfotrygdVedtaksliste, { erVedtakIOversikt } from './HistoriskInfotrygdVedtaksliste';
 import OpprettHistoriskInfotrygdRevurdering from './OpprettHistoriskInfotrygdRevurdering';
 
 const formatPeriode = (periode: HistoriskVedtaksperiode): string => {
@@ -316,7 +319,7 @@ const HistoriskePerioder = (props: { perioder: HistoriskVedtaksperiode[] }) => {
 };
 
 const HistoriskeRevurderinger = (props: {
-    revurderinger: HistoriskInfotrygdRevurdering[];
+    revurderinger: HistoriskInfotrygdRevurderingIOversikt[];
     onVelg: (revurderingId: string, sakId: string) => void;
     tittel: string;
     tommelding: string;
@@ -408,12 +411,10 @@ const HistoriskAlderssakVisning = (props: {
 
                             const behandlinger = resultat.filter((behandling) => behandling.sakId === props.sakId);
                             const vedtak = behandlinger.flatMap((behandling) =>
-                                harGyldigeVedtaksdetaljer(behandling.vedtak)
-                                    ? [{ behandling, vedtak: behandling.vedtak }]
-                                    : [],
+                                erVedtakIOversikt(behandling.vedtak) ? [{ behandling, vedtak: behandling.vedtak }] : [],
                             );
                             const manglerVedtaksopplysninger = behandlinger.some(({ status, vedtak }) =>
-                                vedtak === null ? status === 'IVERKSATT' : !harGyldigeVedtaksdetaljer(vedtak),
+                                vedtak === null ? status === 'IVERKSATT' : !erVedtakIOversikt(vedtak),
                             );
 
                             return (

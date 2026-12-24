@@ -4,15 +4,13 @@ import { useRef } from 'react';
 import LinkAsButton from '~src/components/linkAsButton/LinkAsButton';
 import * as Routes from '~src/lib/routes';
 import type {
-    HistoriskInfotrygdRevurdering,
+    HistoriskInfotrygdRevurderingIOversikt,
     HistoriskInfotrygdVedtakIOversikt,
-    HistoriskInfotrygdVedtattMånedsbeløp,
 } from '~src/types/HistoriskInfotrygdRevurdering';
-import { formatDate, formatDateTime, formatMonthYear, parseNonNullableIsoDateOnly } from '~src/utils/date/dateUtils';
-import { formatCurrency } from '~src/utils/format/formatUtils';
+import { formatDate, formatDateTime } from '~src/utils/date/dateUtils';
 
 type Vedtaksrad = {
-    behandling: HistoriskInfotrygdRevurdering;
+    behandling: HistoriskInfotrygdRevurderingIOversikt;
     vedtak: HistoriskInfotrygdVedtakIOversikt;
 };
 
@@ -21,9 +19,7 @@ interface Props {
     manglerVedtaksopplysninger: boolean;
 }
 
-export const harGyldigeVedtaksdetaljer = (
-    verdi: unknown,
-): verdi is Pick<HistoriskInfotrygdVedtakIOversikt, 'id' | 'iverksatt' | 'resultat'> =>
+export const erVedtakIOversikt = (verdi: unknown): verdi is HistoriskInfotrygdVedtakIOversikt =>
     typeof verdi === 'object' &&
     verdi !== null &&
     'id' in verdi &&
@@ -32,50 +28,8 @@ export const harGyldigeVedtaksdetaljer = (
     'iverksatt' in verdi &&
     typeof verdi.iverksatt === 'string' &&
     Number.isFinite(Date.parse(verdi.iverksatt)) &&
-    'resultat' in verdi &&
-    typeof verdi.resultat === 'string' &&
-    verdi.resultat.trim() !== '';
-
-const erVedtattMånedsbeløp = (verdi: unknown): verdi is HistoriskInfotrygdVedtattMånedsbeløp =>
-    typeof verdi === 'object' &&
-    verdi !== null &&
-    'måned' in verdi &&
-    typeof verdi.måned === 'string' &&
-    /^\d{4}-(0[1-9]|1[0-2])$/.test(verdi.måned) &&
-    'beløp' in verdi &&
-    typeof verdi.beløp === 'number' &&
-    Number.isFinite(verdi.beløp);
-
-const VedtatteMånedsbeløp = ({ måneder }: { måneder: unknown }) => {
-    if (!Array.isArray(måneder) || måneder.length === 0 || !måneder.every(erVedtattMånedsbeløp)) {
-        return <Alert variant="error">Kan ikke vise vedtatt stønad. Vedtaket mangler gyldige månedsbeløp.</Alert>;
-    }
-
-    return (
-        <Table size="small">
-            <Table.Header>
-                <Table.Row>
-                    <Table.HeaderCell scope="col">Måned</Table.HeaderCell>
-                    <Table.HeaderCell scope="col" align="right">
-                        Vedtatt stønad
-                    </Table.HeaderCell>
-                </Table.Row>
-            </Table.Header>
-            <Table.Body>
-                {måneder
-                    .toSorted((a, b) => a.måned.localeCompare(b.måned))
-                    .map(({ måned, beløp }) => (
-                        <Table.Row key={måned}>
-                            <Table.HeaderCell scope="row">
-                                {formatMonthYear(parseNonNullableIsoDateOnly(`${måned}-01`))}
-                            </Table.HeaderCell>
-                            <Table.DataCell align="right">{formatCurrency(beløp)}</Table.DataCell>
-                        </Table.Row>
-                    ))}
-            </Table.Body>
-        </Table>
-    );
-};
+    'type' in verdi &&
+    (verdi.type === 'ENDRING' || verdi.type === 'OPPHØR');
 
 const Vedtaksoppsummering = ({ behandling, vedtak }: Vedtaksrad) => {
     const dialogRef = useRef<HTMLDialogElement>(null);
@@ -96,7 +50,7 @@ const Vedtaksoppsummering = ({ behandling, vedtak }: Vedtaksrad) => {
                 <Modal.Body>
                     <VStack gap="4">
                         <BodyShort>Periode: {behandlingsperiode}</BodyShort>
-                        <VedtatteMånedsbeløp måneder={vedtak.måneder} />
+                        <BodyShort>Vedtakstype: {vedtak.type === 'ENDRING' ? 'Endring' : 'Opphør'}</BodyShort>
                         <div>
                             <LinkAsButton
                                 variant="secondary"
@@ -132,7 +86,6 @@ const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger }: 
                     <Table.Header>
                         <Table.Row>
                             <Table.HeaderCell scope="col">Type</Table.HeaderCell>
-                            <Table.HeaderCell scope="col">Resultat</Table.HeaderCell>
                             <Table.HeaderCell scope="col">Periode</Table.HeaderCell>
                             <Table.HeaderCell scope="col">Iverksatt</Table.HeaderCell>
                             <Table.HeaderCell scope="col">Oppsummering</Table.HeaderCell>
@@ -144,7 +97,6 @@ const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger }: 
                             .map((rad) => (
                                 <Table.Row key={rad.vedtak.id}>
                                     <Table.HeaderCell scope="row">Historisk revurdering</Table.HeaderCell>
-                                    <Table.DataCell>{rad.vedtak.resultat}</Table.DataCell>
                                     <Table.DataCell>
                                         {formatDate(rad.behandling.periode.fraOgMed)}–
                                         {formatDate(rad.behandling.periode.tilOgMed)}

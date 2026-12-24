@@ -79,20 +79,18 @@ export interface HistoriskInfotrygdRevurdering {
     oppdatert: string;
 }
 
-export interface HistoriskInfotrygdRevurderingIOversikt extends HistoriskInfotrygdRevurdering {
+export interface HistoriskInfotrygdRevurderingIOversikt {
+    id: string;
+    sakId: string;
+    periode: Periode<string>;
+    status: HistoriskInfotrygdRevurderingStatus;
     vedtak: HistoriskInfotrygdVedtakIOversikt | null;
 }
 
 export interface HistoriskInfotrygdVedtakIOversikt {
     id: string;
     iverksatt: string;
-    resultat: string;
-    måneder: HistoriskInfotrygdVedtattMånedsbeløp[];
-}
-
-export interface HistoriskInfotrygdVedtattMånedsbeløp {
-    måned: string;
-    beløp: number;
+    type: 'ENDRING' | 'OPPHØR';
 }
 
 export interface HistoriskInfotrygdSimulering {
