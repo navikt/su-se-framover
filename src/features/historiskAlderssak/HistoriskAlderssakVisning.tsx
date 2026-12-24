@@ -11,7 +11,10 @@ import LinkAsButton from '~src/components/linkAsButton/LinkAsButton';
 import { pipe } from '~src/lib/fp';
 import { useApiCall } from '~src/lib/hooks';
 import { HistoriskMånedsbeløpsperiode, HistoriskVedtaksperiode } from '~src/types/HistoriskAlderssak';
-import { HistoriskInfotrygdRevurdering } from '~src/types/HistoriskInfotrygdRevurdering';
+import {
+    HistoriskInfotrygdRevurdering,
+    HistoriskInfotrygdRevurderingIOversikt,
+} from '~src/types/HistoriskInfotrygdRevurdering';
 import { formatDate, formatDateTime } from '~src/utils/date/dateUtils';
 import { formatCurrency } from '~src/utils/format/formatUtils';
 
@@ -27,6 +30,7 @@ import {
     saksreferanseForVisning,
 } from './HistoriskAlderssakUtils';
 import styles from './HistoriskAlderssakVisning.module.less';
+import HistoriskInfotrygdVedtaksliste, { erVedtakIOversikt } from './HistoriskInfotrygdVedtaksliste';
 import OpprettHistoriskInfotrygdRevurdering from './OpprettHistoriskInfotrygdRevurdering';
 
 const formatPeriode = (periode: HistoriskVedtaksperiode): string => {
@@ -315,18 +319,18 @@ const HistoriskePerioder = (props: { perioder: HistoriskVedtaksperiode[] }) => {
 };
 
 const HistoriskeRevurderinger = (props: {
-    revurderinger: HistoriskInfotrygdRevurdering[];
+    revurderinger: HistoriskInfotrygdRevurderingIOversikt[];
     onVelg: (revurderingId: string, sakId: string) => void;
+    tittel: string;
+    tommelding: string;
 }) => (
-    <section aria-labelledby="historiske-revurderinger-tittel">
+    <section aria-label={props.tittel}>
         <VStack gap="4">
-            <Heading id="historiske-revurderinger-tittel" level="2" size="medium">
-                Historiske revurderinger
+            <Heading level="2" size="medium">
+                {props.tittel}
             </Heading>
             {props.revurderinger.length === 0 ? (
-                <Alert variant="info">
-                    Det finnes ingen revurderinger gjort i SU-app for personen for infotrygd periodene.
-                </Alert>
+                <Alert variant="info">{props.tommelding}</Alert>
             ) : (
                 <ul className={styles.behandlingsliste}>
                     {props.revurderinger.map((revurdering) => (
@@ -358,6 +362,7 @@ const HistoriskeRevurderinger = (props: {
 );
 
 const HistoriskAlderssakVisning = (props: {
+    sakId?: string;
     fnr: string;
     tilbakeHref: string;
     tilbakeTekst: string;
@@ -392,9 +397,61 @@ const HistoriskAlderssakVisning = (props: {
                         () => null,
                         () => <Loader title="Henter historiske revurderinger" size="large" />,
                         (error) => <HistoriskAlderssakApiErrorAlert error={error} />,
-                        (resultat) => (
-                            <HistoriskeRevurderinger revurderinger={resultat} onVelg={props.onÅpneRevurdering} />
-                        ),
+                        (resultat) => {
+                            if (!props.sakId) {
+                                return (
+                                    <HistoriskeRevurderinger
+                                        tittel="Historiske revurderinger"
+                                        tommelding="Det finnes ingen revurderinger gjort i SU-app for personen for infotrygd periodene."
+                                        revurderinger={resultat}
+                                        onVelg={props.onÅpneRevurdering}
+                                    />
+                                );
+                            }
+
+                            const behandlinger = resultat.filter((behandling) => behandling.sakId === props.sakId);
+                            const vedtak = behandlinger.flatMap((behandling) =>
+                                erVedtakIOversikt(behandling.vedtak) ? [{ behandling, vedtak: behandling.vedtak }] : [],
+                            );
+                            const manglerVedtaksopplysninger = behandlinger.some(({ status, vedtak }) =>
+                                vedtak === null ? status === 'IVERKSATT' : !erVedtakIOversikt(vedtak),
+                            );
+
+                            return (
+                                <>
+                                    <HistoriskeRevurderinger
+                                        tittel="Åpne behandlinger"
+                                        tommelding="Ingen åpne historiske behandlinger på saken."
+                                        revurderinger={behandlinger.filter(
+                                            ({ status, vedtak }) =>
+                                                (vedtak === null || vedtak === undefined) &&
+                                                [
+                                                    'OPPRETTET',
+                                                    'BEREGNET',
+                                                    'SIMULERT',
+                                                    'TIL_ATTESTERING',
+                                                    'ATTESTERT',
+                                                    'UNDERKJENT',
+                                                ].includes(status),
+                                        )}
+                                        onVelg={props.onÅpneRevurdering}
+                                    />
+                                    <HistoriskInfotrygdVedtaksliste
+                                        vedtak={vedtak}
+                                        manglerVedtaksopplysninger={manglerVedtaksopplysninger}
+                                    />
+                                    <HistoriskeRevurderinger
+                                        tittel="Avsluttede behandlinger"
+                                        tommelding="Ingen historiske behandlinger er avsluttet uten vedtak."
+                                        revurderinger={behandlinger.filter(
+                                            ({ status, vedtak }) =>
+                                                status === 'AVSLUTTET' && (vedtak === null || vedtak === undefined),
+                                        )}
+                                        onVelg={props.onÅpneRevurdering}
+                                    />
+                                </>
+                            );
+                        },
                     ),
                 )}
 
