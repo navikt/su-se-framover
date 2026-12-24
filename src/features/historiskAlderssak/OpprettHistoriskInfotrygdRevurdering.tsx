@@ -18,6 +18,7 @@ import {
 } from '~src/utils/date/dateUtils';
 
 import HistoriskAlderssakApiErrorAlert from './HistoriskAlderssakApiErrorAlert';
+import { overlapperSperretMåned, SperretVedtaksperiode } from './HistoriskAlderssakUtils';
 
 // TODO: Oppdater grensen når backendavklaringen om siste historiske måned er ferdig.
 const SISTE_TILLATTE_DATO = new Date(2026, 5, 30);
@@ -25,6 +26,8 @@ const SISTE_TILLATTE_DATO = new Date(2026, 5, 30);
 interface Props {
     fnr: string;
     vedtaksperioder: HistoriskVedtaksperiode[];
+    sperredePerioder: SperretVedtaksperiode[] | null;
+    onOppdaterOversikt: () => void;
     onOpprettet: (revurdering: HistoriskInfotrygdRevurdering) => void;
     onÅpneEksisterende: (revurderingId: string, sakId: string) => void;
 }
@@ -57,21 +60,36 @@ const OpprettHistoriskInfotrygdRevurdering = (props: Props) => {
         tilOgMed?: string;
     }>({});
     const [opprettStatus, opprett] = useApiCall(opprettHistoriskInfotrygdRevurdering);
+    const { sperredePerioder } = props;
 
     if (!yttergrenser) {
         return <Alert variant="info">Ingen vedtaksperioder med gyldige datoer kan revurderes.</Alert>;
     }
 
+    const førsteTillatteMåned = startenPåMnd(yttergrenser.fraOgMed);
+    const erSperret = (måned: Date) => !!sperredePerioder && overlapperSperretMåned(måned, måned, sperredePerioder);
+    const kanVelgeMåned =
+        sperredePerioder !== null &&
+        førsteTillatteMåned <= sisteTillatteDato &&
+        DateFns.eachMonthOfInterval({ start: førsteTillatteMåned, end: sisteTillatteDato }).some(
+            (måned) => !erSperret(måned),
+        );
+
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        if (!sperredePerioder || !kanVelgeMåned) return;
 
         const feil = {
-            fraOgMed: periode.fraOgMed ? undefined : 'Velg første måned i perioden.',
-            tilOgMed: periode.tilOgMed ? undefined : 'Velg siste måned i perioden.',
+            fraOgMed: periode.fraOgMed ? undefined : 'Velg en gyldig første måned.',
+            tilOgMed: periode.tilOgMed ? undefined : 'Velg en gyldig siste måned.',
         };
 
-        if (periode.fraOgMed && periode.tilOgMed && DateFns.isAfter(periode.fraOgMed, periode.tilOgMed)) {
-            feil.tilOgMed = 'Siste måned må være lik eller senere enn første måned.';
+        if (periode.fraOgMed && periode.tilOgMed) {
+            if (DateFns.isAfter(periode.fraOgMed, periode.tilOgMed)) {
+                feil.tilOgMed = 'Siste måned må være lik eller senere enn første måned.';
+            } else if (overlapperSperretMåned(periode.fraOgMed, periode.tilOgMed, sperredePerioder)) {
+                feil.tilOgMed = 'Perioden kan ikke inneholde måneder som allerede er revurdert.';
+            }
         }
 
         setValideringsfeil(feil);
@@ -91,7 +109,13 @@ const OpprettHistoriskInfotrygdRevurdering = (props: Props) => {
             props.onOpprettet,
             (error) => {
                 if (
-                    error.body.code === ApiErrorCode.HISTORISK_INFOTRYGD_REVURDERING_OVERLAPPER_ÅPEN_BEHANDLING &&
+                    error.statusCode === 409 &&
+                    error.body?.code === ApiErrorCode.HISTORISK_INFOTRYGD_REVURDERING_OVERLAPPER_IVERKSATT_VEDTAK
+                ) {
+                    setPeriode({ fraOgMed: null, tilOgMed: null });
+                    props.onOppdaterOversikt();
+                } else if (
+                    error.body?.code === ApiErrorCode.HISTORISK_INFOTRYGD_REVURDERING_OVERLAPPER_ÅPEN_BEHANDLING &&
                     error.body.eksisterendeRevurderingId &&
                     error.body.sakId
                 ) {
@@ -99,6 +123,21 @@ const OpprettHistoriskInfotrygdRevurdering = (props: Props) => {
                 }
             },
         );
+    };
+
+    const handlePeriodeEndret = (nyPeriode: NullablePeriode) => {
+        const { fraOgMed, tilOgMed } = nyPeriode;
+        if (
+            sperredePerioder &&
+            fraOgMed &&
+            tilOgMed &&
+            (fraOgMed > tilOgMed || overlapperSperretMåned(fraOgMed, tilOgMed, sperredePerioder))
+        ) {
+            setPeriode({ fraOgMed, tilOgMed: null });
+        } else {
+            setPeriode(nyPeriode);
+        }
+        setValideringsfeil({});
     };
 
     return (
@@ -111,25 +150,41 @@ const OpprettHistoriskInfotrygdRevurdering = (props: Props) => {
                         </Heading>
                         <BodyShort>
                             Velg en sammenhengende periode med hele måneder. Alle månedene må være dekket av historiske
-                            Infotrygd-vedtak.
+                            Infotrygd-vedtak. Perioden kan ikke inneholde måneder som allerede er revurdert.
                         </BodyShort>
                     </div>
 
-                    <RangePickerMonth
-                        name="periode"
-                        value={periode}
-                        fromDate={yttergrenser.fraOgMed}
-                        toDate={sisteTillatteDato}
-                        defaultYear={sisteTillatteDato}
-                        onChange={setPeriode}
-                        error={valideringsfeil}
-                    />
+                    {sperredePerioder && !kanVelgeMåned && (
+                        <Alert variant="info">Det er ingen måneder du kan velge for revurdering.</Alert>
+                    )}
+
+                    {sperredePerioder && kanVelgeMåned && (
+                        <RangePickerMonth
+                            name="periode"
+                            value={periode}
+                            fromDate={førsteTillatteMåned}
+                            toDate={sisteTillatteDato}
+                            defaultYear={periode.fraOgMed ?? sisteTillatteDato}
+                            disabledMonths={{
+                                fraOgMed: erSperret,
+                                tilOgMed: (måned) => {
+                                    const fra = periode.fraOgMed;
+                                    return (
+                                        (fra !== null && startenPåMnd(måned) < startenPåMnd(fra)) ||
+                                        overlapperSperretMåned(fra ?? måned, måned, sperredePerioder)
+                                    );
+                                },
+                            }}
+                            onChange={handlePeriodeEndret}
+                            error={valideringsfeil}
+                        />
+                    )}
 
                     {RemoteData.isFailure(opprettStatus) && (
                         <HistoriskAlderssakApiErrorAlert error={opprettStatus.error} />
                     )}
 
-                    <Button type="submit" loading={RemoteData.isPending(opprettStatus)}>
+                    <Button type="submit" disabled={!kanVelgeMåned} loading={RemoteData.isPending(opprettStatus)}>
                         Start revurdering
                     </Button>
                 </VStack>
