@@ -1,11 +1,17 @@
-import { Alert, BodyShort, Button, Heading, Modal, Table, VStack } from '@navikt/ds-react';
+import * as RemoteData from '@devexperts/remote-data-ts';
+import { Alert, Button, Heading, Loader, Modal, Table, VStack } from '@navikt/ds-react';
 import { useRef } from 'react';
 
+import { hentHistoriskInfotrygdVedtaksoppsummering } from '~src/api/historiskAlderssakApi';
+import { useApiCall } from '~src/lib/hooks';
 import type {
     HistoriskInfotrygdRevurderingIOversikt,
     HistoriskInfotrygdVedtakIOversikt,
 } from '~src/types/HistoriskInfotrygdRevurdering';
 import { formatDate, formatDateTime } from '~src/utils/date/dateUtils';
+
+import HistoriskAlderssakApiErrorAlert from './HistoriskAlderssakApiErrorAlert';
+import HistoriskInfotrygdVedtaksoppsummering, { erVedtaksoppsummering } from './HistoriskInfotrygdVedtaksoppsummering';
 
 type Vedtaksrad = {
     behandling: HistoriskInfotrygdRevurderingIOversikt;
@@ -36,7 +42,14 @@ const Vedtaksoppsummering = ({
     onÅpneRevurdering,
 }: Vedtaksrad & Pick<Props, 'onÅpneRevurdering'>) => {
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const [oppsummering, hentOppsummering] = useApiCall(hentHistoriskInfotrygdVedtaksoppsummering);
     const behandlingsperiode = `${formatDate(behandling.periode.fraOgMed)}–${formatDate(behandling.periode.tilOgMed)}`;
+    const svar = RemoteData.isSuccess(oppsummering) ? oppsummering.value : null;
+    const gyldigSvar =
+        erVedtaksoppsummering(svar) &&
+        svar.id === vedtak.id &&
+        svar.revurderingId === behandling.id &&
+        svar.sakId === behandling.sakId;
 
     return (
         <>
@@ -45,15 +58,28 @@ const Vedtaksoppsummering = ({
                 size="small"
                 variant="tertiary"
                 aria-label={`Se oppsummering for historisk revurdering, ${behandlingsperiode}, iverksatt ${formatDateTime(vedtak.iverksatt)}`}
-                onClick={() => dialogRef.current?.showModal()}
+                onClick={() => {
+                    dialogRef.current?.showModal();
+                    hentOppsummering(vedtak.id);
+                }}
             >
                 Se oppsummering
             </Button>
-            <Modal ref={dialogRef} header={{ heading: 'Historisk revurdering' }}>
+            <Modal ref={dialogRef} header={{ heading: 'Oppsummering av historisk vedtak' }} width={800}>
                 <Modal.Body>
                     <VStack gap="4">
-                        <BodyShort>Periode: {behandlingsperiode}</BodyShort>
-                        <BodyShort>Vedtakstype: {vedtak.type === 'ENDRING' ? 'Endring' : 'Opphør'}</BodyShort>
+                        {RemoteData.isPending(oppsummering) && <Loader title="Henter vedtaksoppsummering" />}
+                        {RemoteData.isFailure(oppsummering) && (
+                            <HistoriskAlderssakApiErrorAlert error={oppsummering.error} />
+                        )}
+                        {RemoteData.isSuccess(oppsummering) &&
+                            (gyldigSvar ? (
+                                <HistoriskInfotrygdVedtaksoppsummering oppsummering={svar} />
+                            ) : (
+                                <Alert variant="error">
+                                    Kunne ikke vise oppsummeringen. Svaret mangler gyldige vedtaksopplysninger.
+                                </Alert>
+                            ))}
                         <div>
                             <Button
                                 type="button"

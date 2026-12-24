@@ -15,7 +15,7 @@ interface Props {
     onOppdatert: (oppdater: (måned: HistoriskInfotrygdMånedsutkast) => HistoriskInfotrygdMånedsutkast) => void;
 }
 
-const bosituasjoner: { value: HistoriskInfotrygdRevurderingsbosituasjon; label: string }[] = [
+export const bosituasjoner: { value: HistoriskInfotrygdRevurderingsbosituasjon; label: string }[] = [
     { value: 'ENSLIG', label: 'Enslig' },
     { value: 'EPS_UNDER_67', label: 'EPS under 67 år' },
     { value: 'EPS_OVER_67', label: 'EPS 67 år eller eldre' },
