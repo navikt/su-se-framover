@@ -65,6 +65,7 @@ export const MonthPicker = (props: {
     fromDate?: Nullable<Date>;
     toDate?: Nullable<Date>;
     defaultYear?: Date;
+    disabledMonths?: (month: Date) => boolean;
     onChange: (date: Nullable<Date>) => void;
     error?: string;
 }) => {
@@ -72,6 +73,7 @@ export const MonthPicker = (props: {
         fromDate: props.fromDate ?? new Date(2000, 0, 1),
         toDate: props.toDate ?? new Date(2099, 11, 31),
         defaultYear: props.defaultYear,
+        disabled: props.disabledMonths ? [props.disabledMonths] : undefined,
         onMonthChange: (d) => props.onChange(d ?? null),
         defaultSelected: props.value ?? undefined,
     });
@@ -106,6 +108,7 @@ export const RangePickerMonth = (props: {
     fromDate?: Nullable<Date>;
     toDate?: Nullable<Date>;
     defaultYear?: Date;
+    disabledMonths?: { fraOgMed?: (month: Date) => boolean; tilOgMed?: (month: Date) => boolean };
     onChange: (periode: NullablePeriode) => void;
     error?: { fraOgMed?: string; tilOgMed?: string };
 }) => {
@@ -118,6 +121,7 @@ export const RangePickerMonth = (props: {
                 key={props.value.fraOgMed?.toString()}
                 label={props.label?.fraOgMed ?? formatMessage('date.fraOgMed')}
                 value={props.value.fraOgMed}
+                disabledMonths={props.disabledMonths?.fraOgMed}
                 onChange={(d) => props.onChange({ fraOgMed: d, tilOgMed: props.value.tilOgMed })}
                 error={props.error?.fraOgMed}
             />
@@ -126,6 +130,7 @@ export const RangePickerMonth = (props: {
                 key={props.value.tilOgMed?.toString()}
                 label={props.label?.tilOgMed ?? formatMessage('date.tilOgMed')}
                 value={props.value.tilOgMed}
+                disabledMonths={props.disabledMonths?.tilOgMed}
                 onChange={(d) =>
                     props.onChange({
                         fraOgMed: props.value.fraOgMed,

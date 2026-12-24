@@ -16,7 +16,9 @@ const HistoriskAlderssakApiErrorAlert = (props: { error: ApiError }) => {
     const message = props.error.body?.message;
     if (
         (code === ApiErrorCode.HISTORISK_INFOTRYGD_MÅNED_MANGLER_VEDTAK ||
-            code === ApiErrorCode.UGYLDIG_HISTORISK_INFOTRYGD_BEREGNINGSGRUNNLAG) &&
+            code === ApiErrorCode.UGYLDIG_HISTORISK_INFOTRYGD_BEREGNINGSGRUNNLAG ||
+            (props.error.statusCode === 409 &&
+                code === ApiErrorCode.HISTORISK_INFOTRYGD_REVURDERING_OVERLAPPER_IVERKSATT_VEDTAK)) &&
         typeof message === 'string' &&
         message.trim()
     ) {

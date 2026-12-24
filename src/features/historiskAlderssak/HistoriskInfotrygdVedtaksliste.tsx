@@ -23,19 +23,7 @@ interface Props {
     driftsFødselsnummer?: string;
 }
 
-export const erVedtakIOversikt = (verdi: unknown): verdi is HistoriskInfotrygdVedtakIOversikt =>
-    typeof verdi === 'object' &&
-    verdi !== null &&
-    'id' in verdi &&
-    typeof verdi.id === 'string' &&
-    verdi.id.trim() !== '' &&
-    'iverksatt' in verdi &&
-    typeof verdi.iverksatt === 'string' &&
-    Number.isFinite(Date.parse(verdi.iverksatt)) &&
-    'type' in verdi &&
-    (verdi.type === 'ENDRING' || verdi.type === 'OPPHØR');
-
-const Oppsummeringslenke = ({
+export const Oppsummeringslenke = ({
     behandling,
     vedtak,
     driftsFødselsnummer,
