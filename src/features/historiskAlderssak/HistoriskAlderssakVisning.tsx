@@ -140,7 +140,7 @@ const HistoriskPeriode = (props: { periode: HistoriskVedtaksperiode }) => {
                 <VStack gap="5">
                     <HStack gap="4" justify="space-between" align="start" wrap>
                         <VStack gap="1">
-                            <Heading level="2" size="small">
+                            <Heading level="3" size="small">
                                 {formatPeriode(periode)}
                             </Heading>
                             <BodyShort weight="semibold">{behandlingstypeForVisning(periode)}</BodyShort>
@@ -384,11 +384,7 @@ const HistoriskAlderssakVisning = (props: {
                     <Heading id="infotrygd-tittel" level="1" size="large" spacing>
                         Infotrygd-sak
                     </Heading>
-                    <BodyShort>Historiske vedtaksperioder for alderssaken.</BodyShort>
-                    <BodyShort>
-                        Saksreferansen vises som kontornummer / saksblokk / saksnummer. Behandlende kontor vises
-                        separat.
-                    </BodyShort>
+                    <BodyShort>Historiske revurderinger i SU-app og opprinnelige vedtak fra Infotrygd.</BodyShort>
                 </div>
 
                 {pipe(
@@ -427,8 +423,13 @@ const HistoriskAlderssakVisning = (props: {
                                         )}
                                         onVelg={props.onÅpneRevurdering}
                                     />
+                                    <HistoriskInfotrygdVedtaksliste
+                                        vedtak={vedtak}
+                                        manglerVedtaksopplysninger={manglerVedtaksopplysninger}
+                                        onÅpneRevurdering={props.onÅpneRevurdering}
+                                    />
                                     <HistoriskeRevurderinger
-                                        tittel="Avsluttede behandlinger"
+                                        tittel="Avsluttede behandlinger uten vedtak"
                                         tommelding="Ingen historiske behandlinger er avsluttet uten vedtak."
                                         revurderinger={behandlinger.filter(
                                             ({ status, vedtak }) =>
@@ -436,36 +437,44 @@ const HistoriskAlderssakVisning = (props: {
                                         )}
                                         onVelg={props.onÅpneRevurdering}
                                     />
-                                    <HistoriskInfotrygdVedtaksliste
-                                        vedtak={vedtak}
-                                        manglerVedtaksopplysninger={manglerVedtaksopplysninger}
-                                        onÅpneRevurdering={props.onÅpneRevurdering}
-                                    />
                                 </>
                             );
                         },
                     ),
                 )}
 
-                {pipe(
-                    vedtaksperioder,
-                    RemoteData.fold(
-                        () => null,
-                        () => <Loader title="Henter historiske vedtaksperioder" size="large" />,
-                        (error) => <HistoriskAlderssakApiErrorAlert error={error} />,
-                        (perioder) => (
-                            <VStack gap="6">
-                                <OpprettHistoriskInfotrygdRevurdering
-                                    fnr={props.fnr}
-                                    vedtaksperioder={perioder}
-                                    onOpprettet={props.onRevurderingOpprettet}
-                                    onÅpneEksisterende={props.onÅpneRevurdering}
-                                />
-                                <HistoriskePerioder perioder={perioder} />
-                            </VStack>
-                        ),
-                    ),
-                )}
+                <section aria-labelledby="opprinnelige-infotrygd-vedtak-tittel">
+                    <VStack gap="6">
+                        <div>
+                            <Heading id="opprinnelige-infotrygd-vedtak-tittel" level="2" size="medium" spacing>
+                                Opprinnelige vedtak fra Infotrygd
+                            </Heading>
+                            <BodyShort>
+                                Saksreferansen vises som kontornummer / saksblokk / saksnummer. Behandlende kontor vises
+                                separat.
+                            </BodyShort>
+                        </div>
+                        {pipe(
+                            vedtaksperioder,
+                            RemoteData.fold(
+                                () => null,
+                                () => <Loader title="Henter historiske vedtaksperioder" size="large" />,
+                                (error) => <HistoriskAlderssakApiErrorAlert error={error} />,
+                                (perioder) => (
+                                    <>
+                                        <OpprettHistoriskInfotrygdRevurdering
+                                            fnr={props.fnr}
+                                            vedtaksperioder={perioder}
+                                            onOpprettet={props.onRevurderingOpprettet}
+                                            onÅpneEksisterende={props.onÅpneRevurdering}
+                                        />
+                                        <HistoriskePerioder perioder={perioder} />
+                                    </>
+                                ),
+                            ),
+                        )}
+                    </VStack>
+                </section>
 
                 <div>
                     <LinkAsButton variant="secondary" href={props.tilbakeHref}>

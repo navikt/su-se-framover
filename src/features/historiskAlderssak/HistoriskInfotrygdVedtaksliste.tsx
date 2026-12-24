@@ -74,7 +74,7 @@ const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger, on
     <section aria-labelledby="historiske-revurderingsvedtak-tittel">
         <VStack gap="4">
             <Heading id="historiske-revurderingsvedtak-tittel" level="2" size="medium">
-                Vedtak
+                Vedtak fattet i SU-app
             </Heading>
             {manglerVedtaksopplysninger && (
                 <Alert variant="warning">Oversikten mangler vedtaksopplysninger for én eller flere behandlinger.</Alert>
