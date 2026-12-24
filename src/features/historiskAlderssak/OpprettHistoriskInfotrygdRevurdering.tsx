@@ -106,7 +106,7 @@ const OpprettHistoriskInfotrygdRevurdering = (props: Props) => {
             <form onSubmit={handleSubmit}>
                 <VStack gap="5" align="start">
                     <div>
-                        <Heading level="2" size="medium" spacing>
+                        <Heading level="3" size="medium" spacing>
                             Start historisk revurdering
                         </Heading>
                         <BodyShort>

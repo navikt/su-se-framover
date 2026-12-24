@@ -105,6 +105,13 @@ export async function hentHistoriskeInfotrygdRevurderinger(
     });
 }
 
+export async function hentHistoriskInfotrygdVedtaksoppsummering(vedtakId: string): Promise<ApiClientResult<unknown>> {
+    return apiClient({
+        url: `/historisk/alderssak/vedtak/${encodeURIComponent(vedtakId)}/oppsummering`,
+        method: 'GET',
+    });
+}
+
 export async function hentHistoriskInfotrygdMånedsgrunnlag(
     revurderingId: string,
 ): Promise<ApiClientResult<HistoriskInfotrygdMånedsgrunnlag>> {

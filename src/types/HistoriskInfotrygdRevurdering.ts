@@ -93,6 +93,25 @@ export interface HistoriskInfotrygdVedtakIOversikt {
     type: 'ENDRING' | 'OPPHØR';
 }
 
+export interface HistoriskInfotrygdVedtaksoppsummering extends HistoriskInfotrygdVedtakIOversikt {
+    revurderingId: string;
+    sakId: string;
+    periode: Periode<string>;
+    saksbehandler: { navIdent: string };
+    attestering: { navIdent: string; tidspunkt: string };
+    måneder: HistoriskInfotrygdVedtaksoppsummeringForMåned[];
+}
+
+export interface HistoriskInfotrygdVedtaksoppsummeringForMåned {
+    måned: string;
+    resultat: HistoriskInfotrygdMånedsresultat;
+    bosituasjon: string | null;
+    sats: number | null;
+    fradrag: HistoriskInfotrygdFradragForMåned[] | null;
+    vedtattStønad: number | null;
+    opphørsgrunn: string | null;
+}
+
 export interface HistoriskInfotrygdSimulering {
     simuleringsperiode: Periode<string>;
     simulert: string;
