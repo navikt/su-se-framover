@@ -1,8 +1,6 @@
 import { Alert, BodyShort, Button, Heading, Modal, Table, VStack } from '@navikt/ds-react';
 import { useRef } from 'react';
 
-import LinkAsButton from '~src/components/linkAsButton/LinkAsButton';
-import * as Routes from '~src/lib/routes';
 import type {
     HistoriskInfotrygdRevurderingIOversikt,
     HistoriskInfotrygdVedtakIOversikt,
@@ -17,6 +15,7 @@ type Vedtaksrad = {
 interface Props {
     vedtak: Vedtaksrad[];
     manglerVedtaksopplysninger: boolean;
+    onÅpneRevurdering: (revurderingId: string, sakId: string) => void;
 }
 
 export const erVedtakIOversikt = (verdi: unknown): verdi is HistoriskInfotrygdVedtakIOversikt =>
@@ -31,7 +30,11 @@ export const erVedtakIOversikt = (verdi: unknown): verdi is HistoriskInfotrygdVe
     'type' in verdi &&
     (verdi.type === 'ENDRING' || verdi.type === 'OPPHØR');
 
-const Vedtaksoppsummering = ({ behandling, vedtak }: Vedtaksrad) => {
+const Vedtaksoppsummering = ({
+    behandling,
+    vedtak,
+    onÅpneRevurdering,
+}: Vedtaksrad & Pick<Props, 'onÅpneRevurdering'>) => {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const behandlingsperiode = `${formatDate(behandling.periode.fraOgMed)}–${formatDate(behandling.periode.tilOgMed)}`;
 
@@ -52,15 +55,13 @@ const Vedtaksoppsummering = ({ behandling, vedtak }: Vedtaksrad) => {
                         <BodyShort>Periode: {behandlingsperiode}</BodyShort>
                         <BodyShort>Vedtakstype: {vedtak.type === 'ENDRING' ? 'Endring' : 'Opphør'}</BodyShort>
                         <div>
-                            <LinkAsButton
+                            <Button
+                                type="button"
                                 variant="secondary"
-                                href={Routes.historiskInfotrygdRevurdering.createURL({
-                                    revurderingId: behandling.id,
-                                    sakId: behandling.sakId,
-                                })}
+                                onClick={() => onÅpneRevurdering(behandling.id, behandling.sakId)}
                             >
                                 Åpne behandling
-                            </LinkAsButton>
+                            </Button>
                         </div>
                     </VStack>
                 </Modal.Body>
@@ -69,7 +70,7 @@ const Vedtaksoppsummering = ({ behandling, vedtak }: Vedtaksrad) => {
     );
 };
 
-const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger }: Props) => (
+const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger, onÅpneRevurdering }: Props) => (
     <section aria-labelledby="historiske-revurderingsvedtak-tittel">
         <VStack gap="4">
             <Heading id="historiske-revurderingsvedtak-tittel" level="2" size="medium">
@@ -79,7 +80,7 @@ const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger }: 
                 <Alert variant="warning">Oversikten mangler vedtaksopplysninger for én eller flere behandlinger.</Alert>
             )}
             {vedtak.length === 0 && !manglerVedtaksopplysninger && (
-                <Alert variant="info">Ingen historiske revurderingsvedtak på saken.</Alert>
+                <Alert variant="info">Ingen historiske revurderingsvedtak.</Alert>
             )}
             {vedtak.length > 0 && (
                 <Table size="small">
@@ -103,7 +104,7 @@ const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger }: 
                                     </Table.DataCell>
                                     <Table.DataCell>{formatDateTime(rad.vedtak.iverksatt)}</Table.DataCell>
                                     <Table.DataCell>
-                                        <Vedtaksoppsummering {...rad} />
+                                        <Vedtaksoppsummering {...rad} onÅpneRevurdering={onÅpneRevurdering} />
                                     </Table.DataCell>
                                 </Table.Row>
                             ))}
