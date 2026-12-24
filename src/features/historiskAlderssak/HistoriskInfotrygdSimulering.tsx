@@ -8,15 +8,26 @@ import { formatDate } from '~src/utils/date/dateUtils';
 import HistoriskAlderssakApiErrorAlert from './HistoriskAlderssakApiErrorAlert';
 import HistoriskInfotrygdSimuleringsresultat from './HistoriskInfotrygdSimuleringsresultat';
 
-interface Props {
+type Props = {
     behandling: HistoriskInfotrygdRevurdering;
-    status: ApiResult<HistoriskInfotrygdRevurdering>;
-    onSimuler: (revurderingId: string) => void;
-    disabled: boolean;
-}
+} & (
+    | { lesemodus: true; status?: never; onSimuler?: never; disabled?: never }
+    | {
+          lesemodus?: false;
+          status: ApiResult<HistoriskInfotrygdRevurdering>;
+          onSimuler: (revurderingId: string) => void;
+          disabled: boolean;
+      }
+);
 
-const HistoriskInfotrygdSimulering = ({ behandling, status, onSimuler, disabled }: Props) => {
-    const kanSimulere = ['BEREGNET', 'SIMULERT', 'UNDERKJENT'].includes(behandling.status);
+const HistoriskInfotrygdSimulering = ({
+    behandling,
+    status = RemoteData.initial,
+    onSimuler,
+    disabled,
+    lesemodus,
+}: Props) => {
+    const kanSimulere = !lesemodus && ['BEREGNET', 'SIMULERT', 'UNDERKJENT'].includes(behandling.status);
     const venterPåSvar = RemoteData.isPending(status);
     const utilgjengelig = disabled || venterPåSvar;
     const statusTekst = venterPåSvar
@@ -37,14 +48,16 @@ const HistoriskInfotrygdSimulering = ({ behandling, status, onSimuler, disabled 
                 <VStack gap="5">
                     <div>
                         <BodyShort>
-                            Simuleringen bruker den siste lagrede beregningen. Den sender ingen utbetaling.
+                            {lesemodus
+                                ? 'Simuleringen er ikke en bekreftelse på utbetaling.'
+                                : 'Simuleringen bruker den siste lagrede beregningen. Den sender ingen utbetaling.'}
                         </BodyShort>
                         <BodyShort>
                             Periode: {formatDate(behandling.periode.fraOgMed)}–{formatDate(behandling.periode.tilOgMed)}
                             .
                         </BodyShort>
                     </div>
-                    {kanSimulere && (
+                    {kanSimulere && onSimuler && (
                         <div>
                             <Button
                                 type="button"
@@ -57,7 +70,11 @@ const HistoriskInfotrygdSimulering = ({ behandling, status, onSimuler, disabled 
                         </div>
                     )}
                     {RemoteData.isInitial(status) && behandling.simulering === null && (
-                        <BodyShort>Simuler beregningen før du går videre til vedtaksbrev og attestering.</BodyShort>
+                        <BodyShort>
+                            {lesemodus
+                                ? 'Behandlingen har ingen lagret simulering.'
+                                : 'Simuler beregningen før du går videre til vedtaksbrev og attestering.'}
+                        </BodyShort>
                     )}
                     {venterPåSvar && <BodyShort role="status">Simulerer beregningen.</BodyShort>}
                     {RemoteData.isFailure(status) && <HistoriskAlderssakApiErrorAlert error={status.error} />}
@@ -70,6 +87,7 @@ const HistoriskInfotrygdSimulering = ({ behandling, status, onSimuler, disabled 
                         <HistoriskInfotrygdSimuleringsresultat
                             simulering={behandling.simulering}
                             revurderingsperiode={behandling.periode}
+                            lesemodus={lesemodus}
                         />
                     )}
                 </VStack>

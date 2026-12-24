@@ -25,9 +25,10 @@ import styles from './HistoriskAlderssakVisning.module.less';
 interface Props {
     simulering: HistoriskInfotrygdSimulering;
     revurderingsperiode: Periode<string>;
+    lesemodus?: boolean;
 }
 
-const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode }: Props) => {
+const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode, lesemodus }: Props) => {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const harPosteringer = simulering.resultat.perioder.length > 0;
 
@@ -41,7 +42,9 @@ const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode
             </div>
             {simulering.infomelding?.trim() && <Alert variant="info">{simulering.infomelding}</Alert>}
             {!harPosteringer && (
-                <Alert variant="error">Simuleringsresultatet mangler perioder. Hent behandlingen på nytt.</Alert>
+                <Alert variant="error">
+                    Simuleringsresultatet mangler perioder.{!lesemodus && ' Hent behandlingen på nytt.'}
+                </Alert>
             )}
             <div>
                 <Button type="button" variant="tertiary" onClick={() => dialogRef.current?.showModal()}>
@@ -51,7 +54,7 @@ const HistoriskInfotrygdSimuleringsresultat = ({ simulering, revurderingsperiode
             <Modal ref={dialogRef} header={{ heading: 'Simulering' }} width={1000}>
                 <Modal.Body>
                     <VStack gap="6">
-                        <BeregnedeMånedsbeløp måneder={simulering.beregnedeMånedsbeløp} />
+                        <BeregnedeMånedsbeløp måneder={simulering.beregnedeMånedsbeløp} lesemodus={lesemodus} />
                         {harPosteringer && (
                             <Accordion>
                                 <Accordion.Item>
@@ -85,10 +88,12 @@ const erBeregnetMånedsbeløp = (verdi: unknown): verdi is HistoriskInfotrygdBer
     'differanse' in verdi &&
     Number.isFinite(verdi.differanse);
 
-const BeregnedeMånedsbeløp = ({ måneder }: { måneder: unknown }) => {
+const BeregnedeMånedsbeløp = ({ måneder, lesemodus }: { måneder: unknown; lesemodus?: boolean }) => {
     if (!Array.isArray(måneder) || måneder.length === 0 || !måneder.every(erBeregnetMånedsbeløp)) {
         return (
-            <Alert variant="error">Simuleringsresultatet mangler gyldige månedsbeløp. Hent behandlingen på nytt.</Alert>
+            <Alert variant="error">
+                Simuleringsresultatet mangler gyldige månedsbeløp.{!lesemodus && ' Hent behandlingen på nytt.'}
+            </Alert>
         );
     }
 

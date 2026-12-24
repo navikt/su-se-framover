@@ -1,17 +1,16 @@
-import * as RemoteData from '@devexperts/remote-data-ts';
-import { Alert, Button, Heading, Loader, Modal, Table, VStack } from '@navikt/ds-react';
-import { useRef } from 'react';
+import { EnvelopeClosedIcon } from '@navikt/aksel-icons';
+import { Alert, Button, Heading, Link, Modal, Table, VStack } from '@navikt/ds-react';
+import { useRef, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 
-import { hentHistoriskInfotrygdVedtaksoppsummering } from '~src/api/historiskAlderssakApi';
-import { useApiCall } from '~src/lib/hooks';
+import * as Routes from '~src/lib/routes';
+import { VisDokumenter } from '~src/pages/saksbehandling/dokumenter/DokumenterPage';
+import { DokumentIdType } from '~src/types/dokument/Dokument';
 import type {
     HistoriskInfotrygdRevurderingIOversikt,
     HistoriskInfotrygdVedtakIOversikt,
 } from '~src/types/HistoriskInfotrygdRevurdering';
 import { formatDate, formatDateTime } from '~src/utils/date/dateUtils';
-
-import HistoriskAlderssakApiErrorAlert from './HistoriskAlderssakApiErrorAlert';
-import HistoriskInfotrygdVedtaksoppsummering, { erVedtaksoppsummering } from './HistoriskInfotrygdVedtaksoppsummering';
 
 type Vedtaksrad = {
     behandling: HistoriskInfotrygdRevurderingIOversikt;
@@ -21,7 +20,7 @@ type Vedtaksrad = {
 interface Props {
     vedtak: Vedtaksrad[];
     manglerVedtaksopplysninger: boolean;
-    onÅpneRevurdering: (revurderingId: string, sakId: string) => void;
+    driftsFødselsnummer?: string;
 }
 
 export const erVedtakIOversikt = (verdi: unknown): verdi is HistoriskInfotrygdVedtakIOversikt =>
@@ -36,67 +35,62 @@ export const erVedtakIOversikt = (verdi: unknown): verdi is HistoriskInfotrygdVe
     'type' in verdi &&
     (verdi.type === 'ENDRING' || verdi.type === 'OPPHØR');
 
-const Vedtaksoppsummering = ({
+const Oppsummeringslenke = ({
     behandling,
     vedtak,
-    onÅpneRevurdering,
-}: Vedtaksrad & Pick<Props, 'onÅpneRevurdering'>) => {
-    const dialogRef = useRef<HTMLDialogElement>(null);
-    const [oppsummering, hentOppsummering] = useApiCall(hentHistoriskInfotrygdVedtaksoppsummering);
+    driftsFødselsnummer,
+}: Vedtaksrad & Pick<Props, 'driftsFødselsnummer'>) => {
     const behandlingsperiode = `${formatDate(behandling.periode.fraOgMed)}–${formatDate(behandling.periode.tilOgMed)}`;
-    const svar = RemoteData.isSuccess(oppsummering) ? oppsummering.value : null;
-    const gyldigSvar =
-        erVedtaksoppsummering(svar) &&
-        svar.id === vedtak.id &&
-        svar.revurderingId === behandling.id &&
-        svar.sakId === behandling.sakId;
+    const rute = driftsFødselsnummer ? Routes.historiskInfotrygdVedtakDrift : Routes.historiskInfotrygdVedtak;
+
+    return (
+        <Link
+            as={RouterLink}
+            to={rute.createURL({ sakId: behandling.sakId, vedtakId: vedtak.id })}
+            state={driftsFødselsnummer ? { fnr: driftsFødselsnummer } : undefined}
+            aria-label={`Se oppsummering for historisk revurdering, ${behandlingsperiode}, iverksatt ${formatDateTime(vedtak.iverksatt)}`}
+        >
+            Se oppsummering
+        </Link>
+    );
+};
+
+const Vedtaksbrevknapp = ({ behandling }: Pick<Vedtaksrad, 'behandling'>) => {
+    const dialogRef = useRef<HTMLDialogElement>(null);
+    const [visBrev, setVisBrev] = useState(false);
 
     return (
         <>
             <Button
                 type="button"
                 size="small"
-                variant="tertiary"
-                aria-label={`Se oppsummering for historisk revurdering, ${behandlingsperiode}, iverksatt ${formatDateTime(vedtak.iverksatt)}`}
+                variant="secondary"
+                icon={<EnvelopeClosedIcon aria-hidden />}
+                aria-label={`Se vedtaksbrev for perioden ${formatDate(behandling.periode.fraOgMed)} til ${formatDate(behandling.periode.tilOgMed)}`}
                 onClick={() => {
+                    setVisBrev(true);
                     dialogRef.current?.showModal();
-                    hentOppsummering(vedtak.id);
                 }}
-            >
-                Se oppsummering
-            </Button>
-            <Modal ref={dialogRef} header={{ heading: 'Oppsummering av historisk vedtak' }} width={800}>
+            />
+            <Modal ref={dialogRef} header={{ heading: 'Vedtaksbrev' }} onClose={() => setVisBrev(false)}>
                 <Modal.Body>
-                    <VStack gap="4">
-                        {RemoteData.isPending(oppsummering) && <Loader title="Henter vedtaksoppsummering" />}
-                        {RemoteData.isFailure(oppsummering) && (
-                            <HistoriskAlderssakApiErrorAlert error={oppsummering.error} />
-                        )}
-                        {RemoteData.isSuccess(oppsummering) &&
-                            (gyldigSvar ? (
-                                <HistoriskInfotrygdVedtaksoppsummering oppsummering={svar} />
-                            ) : (
-                                <Alert variant="error">
-                                    Kunne ikke vise oppsummeringen. Svaret mangler gyldige vedtaksopplysninger.
-                                </Alert>
-                            ))}
-                        <div>
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                onClick={() => onÅpneRevurdering(behandling.id, behandling.sakId)}
-                            >
-                                Åpne behandling
-                            </Button>
-                        </div>
-                    </VStack>
+                    {visBrev && (
+                        <VisDokumenter
+                            id={behandling.id}
+                            idType={DokumentIdType.HistoriskInfotrygdRevurdering}
+                            lesemodus
+                            kunVedtaksbrev
+                            visVedtaksbrevknapp
+                            ingenBrevTekst="Fant ikke vedtaksbrev for behandlingen."
+                        />
+                    )}
                 </Modal.Body>
             </Modal>
         </>
     );
 };
 
-const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger, onÅpneRevurdering }: Props) => (
+const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger, driftsFødselsnummer }: Props) => (
     <section aria-labelledby="historiske-revurderingsvedtak-tittel">
         <VStack gap="4">
             <Heading id="historiske-revurderingsvedtak-tittel" level="2" size="medium">
@@ -116,6 +110,7 @@ const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger, on
                             <Table.HeaderCell scope="col">Periode</Table.HeaderCell>
                             <Table.HeaderCell scope="col">Iverksatt</Table.HeaderCell>
                             <Table.HeaderCell scope="col">Oppsummering</Table.HeaderCell>
+                            <Table.HeaderCell scope="col">Brev</Table.HeaderCell>
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>
@@ -132,7 +127,10 @@ const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger, on
                                     </Table.DataCell>
                                     <Table.DataCell>{formatDateTime(rad.vedtak.iverksatt)}</Table.DataCell>
                                     <Table.DataCell>
-                                        <Vedtaksoppsummering {...rad} onÅpneRevurdering={onÅpneRevurdering} />
+                                        <Oppsummeringslenke {...rad} driftsFødselsnummer={driftsFødselsnummer} />
+                                    </Table.DataCell>
+                                    <Table.DataCell>
+                                        <Vedtaksbrevknapp behandling={rad.behandling} />
                                     </Table.DataCell>
                                 </Table.Row>
                             ))}
