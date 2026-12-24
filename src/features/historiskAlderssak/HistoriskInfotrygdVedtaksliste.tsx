@@ -112,7 +112,7 @@ const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger, on
                 <Table size="small">
                     <Table.Header>
                         <Table.Row>
-                            <Table.HeaderCell scope="col">Type</Table.HeaderCell>
+                            <Table.HeaderCell scope="col">Vedtakstype</Table.HeaderCell>
                             <Table.HeaderCell scope="col">Periode</Table.HeaderCell>
                             <Table.HeaderCell scope="col">Iverksatt</Table.HeaderCell>
                             <Table.HeaderCell scope="col">Oppsummering</Table.HeaderCell>
@@ -123,7 +123,9 @@ const HistoriskInfotrygdVedtaksliste = ({ vedtak, manglerVedtaksopplysninger, on
                             .toSorted((a, b) => Date.parse(b.vedtak.iverksatt) - Date.parse(a.vedtak.iverksatt))
                             .map((rad) => (
                                 <Table.Row key={rad.vedtak.id}>
-                                    <Table.HeaderCell scope="row">Historisk revurdering</Table.HeaderCell>
+                                    <Table.HeaderCell scope="row">
+                                        {rad.vedtak.type === 'ENDRING' ? 'Endring' : 'Opphør'}
+                                    </Table.HeaderCell>
                                     <Table.DataCell>
                                         {formatDate(rad.behandling.periode.fraOgMed)}–
                                         {formatDate(rad.behandling.periode.tilOgMed)}
