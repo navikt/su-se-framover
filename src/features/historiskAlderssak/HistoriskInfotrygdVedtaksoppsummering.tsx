@@ -1,14 +1,16 @@
-import { BodyShort, ExpansionCard, Heading, Label, VStack } from '@navikt/ds-react';
+import { BodyShort, ExpansionCard, Label, VStack } from '@navikt/ds-react';
 import type {
     HistoriskInfotrygdFradragForMåned,
     HistoriskInfotrygdVedtaksoppsummering,
     HistoriskInfotrygdVedtaksoppsummeringForMåned,
 } from '~src/types/HistoriskInfotrygdRevurdering';
-import { formatDate, formatDateTime, formatMonthYear, parseNonNullableIsoDateOnly } from '~src/utils/date/dateUtils';
+import { formatMonthYear, parseNonNullableIsoDateOnly } from '~src/utils/date/dateUtils';
 import { formatCurrency } from '~src/utils/format/formatUtils';
 
 import styles from './HistoriskAlderssakVisning.module.less';
+import HistoriskInfotrygdBeregningskort from './HistoriskInfotrygdBeregningskort';
 import { opphørsgrunner } from './HistoriskInfotrygdOpphør';
+import { HistoriskInfotrygdDetalj as Detalj } from './HistoriskInfotrygdRevurderingsdetaljer';
 import { bosituasjoner } from './HistoriskInfotrygdYtelse';
 
 const erObjekt = (verdi: unknown): verdi is Record<string, unknown> => typeof verdi === 'object' && verdi !== null;
@@ -74,15 +76,6 @@ const opphørsgrunnForVisning = (kode: string) => {
     }
 };
 
-const Detalj = ({ navn, verdi }: { navn: string; verdi: string }) => (
-    <div>
-        <Label as="dt" size="small">
-            {navn}
-        </Label>
-        <BodyShort as="dd">{verdi}</BodyShort>
-    </div>
-);
-
 const Fradrag = ({ fradrag }: { fradrag: HistoriskInfotrygdFradragForMåned[] | null }) => {
     if (fradrag === null) return <BodyShort>Opplysninger om fradrag mangler.</BodyShort>;
     if (fradrag.length === 0) return <BodyShort>Ingen fradrag.</BodyShort>;
@@ -112,27 +105,15 @@ const Fradrag = ({ fradrag }: { fradrag: HistoriskInfotrygdFradragForMåned[] | 
 };
 
 const Vedtaksoppsummering = ({ oppsummering }: { oppsummering: HistoriskInfotrygdVedtaksoppsummering }) => (
-    <VStack gap="4">
-        <dl className={styles.detaljer}>
-            <Detalj navn="Vedtakstype" verdi={oppsummering.type === 'ENDRING' ? 'Endring' : 'Opphør'} />
-            <Detalj
-                navn="Periode"
-                verdi={`${formatDate(oppsummering.periode.fraOgMed)}–${formatDate(oppsummering.periode.tilOgMed)}`}
-            />
-            <Detalj navn="Saksbehandler" verdi={oppsummering.saksbehandler.navIdent} />
-            <Detalj navn="Attestant" verdi={oppsummering.attestering.navIdent} />
-            <Detalj navn="Attestert" verdi={formatDateTime(oppsummering.attestering.tidspunkt)} />
-            <Detalj navn="Iverksatt" verdi={formatDateTime(oppsummering.iverksatt)} />
-        </dl>
-        <Heading level="2" size="small">
-            Vilkår og beregning per måned
-        </Heading>
+    <HistoriskInfotrygdBeregningskort
+        beskrivelse={`Vilkår og vedtatt stønad. Antall måneder: ${oppsummering.måneder.length}.`}
+    >
         {oppsummering.måneder.map(({ måned, resultat, bosituasjon, sats, fradrag, vedtattStønad, opphørsgrunn }) => {
             const stønad = vedtattStønad === null ? 'Beløp ikke tilgjengelig' : formatBeløp(vedtattStønad);
             return (
-                <ExpansionCard key={måned} size="small" aria-label={`Vedtaksberegning for ${måned}`}>
+                <ExpansionCard key={måned} aria-label={`Vedtaksberegning for ${måned}`}>
                     <ExpansionCard.Header>
-                        <ExpansionCard.Title as="h3">
+                        <ExpansionCard.Title as="h3" size="small">
                             {formatMonthYear(parseNonNullableIsoDateOnly(`${måned}-01`))}
                         </ExpansionCard.Title>
                         <ExpansionCard.Description>
@@ -170,7 +151,7 @@ const Vedtaksoppsummering = ({ oppsummering }: { oppsummering: HistoriskInfotryg
                 </ExpansionCard>
             );
         })}
-    </VStack>
+    </HistoriskInfotrygdBeregningskort>
 );
 
 export default Vedtaksoppsummering;

@@ -1,6 +1,6 @@
 import * as RemoteData from '@devexperts/remote-data-ts';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { ChevronLeftIcon, FileTextIcon } from '@navikt/aksel-icons';
+import { ChevronLeftIcon, EnvelopeClosedIcon, FileTextIcon } from '@navikt/aksel-icons';
 import {
     Accordion,
     Alert,
@@ -162,7 +162,14 @@ const DokumenterPage = () => {
     );
 };
 
-export const VisDokumenter = (props: { id: string; idType: DokumentIdType; ingenBrevTekst?: string }) => {
+export const VisDokumenter = (props: {
+    id: string;
+    idType: DokumentIdType;
+    ingenBrevTekst?: string;
+    lesemodus?: boolean;
+    kunVedtaksbrev?: boolean;
+    visVedtaksbrevknapp?: boolean;
+}) => {
     const [dokumenterState, fetchDokumenter] = useAsyncActionCreator(sakSlice.hentDokumenter);
 
     useEffect(() => {
@@ -181,22 +188,29 @@ export const VisDokumenter = (props: { id: string; idType: DokumentIdType; ingen
                 </div>
             ),
             (err) => <ApiErrorAlert error={err} />,
-            (dokumenter) =>
-                dokumenter.length === 0 ? (
+            (dokumenter) => {
+                const synligeDokumenter = props.kunVedtaksbrev
+                    ? dokumenter.filter((dokument) => dokument.type === 'VEDTAK')
+                    : dokumenter;
+                return synligeDokumenter.length === 0 ? (
                     <Alert variant="info">{props.ingenBrevTekst ?? 'Fant ingen brev'}</Alert>
                 ) : (
-                    <>
-                        <ol className={styles.dokumentliste}>
-                            {[...dokumenter]
-                                .sort((a, b) => new Date(b.opprettet).getTime() - new Date(a.opprettet).getTime())
-                                .map((d) => (
-                                    <li key={d.id}>
-                                        <DokumentPanel sakId={props.id} dokument={d} />
-                                    </li>
-                                ))}
-                        </ol>
-                    </>
-                ),
+                    <ol className={styles.dokumentliste}>
+                        {[...synligeDokumenter]
+                            .sort((a, b) => new Date(b.opprettet).getTime() - new Date(a.opprettet).getTime())
+                            .map((d) => (
+                                <li key={d.id}>
+                                    <DokumentPanel
+                                        sakId={props.id}
+                                        dokument={d}
+                                        lesemodus={props.lesemodus}
+                                        visVedtaksbrevknapp={props.visVedtaksbrevknapp}
+                                    />
+                                </li>
+                            ))}
+                    </ol>
+                );
+            },
         ),
     );
 };
@@ -245,13 +259,19 @@ const VisEksterneDokumenter = (props: { sakId: string }) => {
     );
 };
 
-const DokumentPanel = (props: { sakId: string; dokument: Dokument }) => {
+const DokumentPanel = (props: {
+    sakId: string;
+    dokument: Dokument;
+    lesemodus?: boolean;
+    visVedtaksbrevknapp?: boolean;
+}) => {
     const [skalDistribuere, setSkalDistribuere] = useState<boolean>(false);
     const [adresseDokument, setAdresseDokument] = useState<DokumentUtsendingsinfo | null>(null);
     const [adresseStatus, hentAdresse] = useApiCall(hentAdresseForDokument);
     const [adresseApen, setAdresseApen] = useState(false);
     const journalpostId = props.dokument.journalpostId ?? null;
     const kanHenteAdresse = props.dokument.journalført;
+    const visBrevknapp = props.visVedtaksbrevknapp && props.dokument.type === 'VEDTAK';
     const utsendingsinfoTekst = getUtsendingsinfoTekst(adresseDokument?.utsendingsinfo ?? null);
 
     const handleAdresseKlikk = () => {
@@ -270,13 +290,17 @@ const DokumentPanel = (props: { sakId: string; dokument: Dokument }) => {
                         <FileTextIcon className={styles.dokumentikon} />
                         <VStack gap="1">
                             <Heading size="medium">
-                                <Link
-                                    href={getDokumentPdfUrl(props.dokument)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    {props.dokument.tittel}
-                                </Link>
+                                {visBrevknapp ? (
+                                    props.dokument.tittel
+                                ) : (
+                                    <Link
+                                        href={getDokumentPdfUrl(props.dokument)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        {props.dokument.tittel}
+                                    </Link>
+                                )}
                             </Heading>
                             <BodyShort className={styles.linkPanelBeskrivelse}>
                                 {DateUtils.formatDateTime(props.dokument.opprettet)}
@@ -289,7 +313,21 @@ const DokumentPanel = (props: { sakId: string; dokument: Dokument }) => {
                             </BodyShort>
                         </VStack>
                     </HStack>
-                    {props.dokument.journalført && !props.dokument.brevErBestilt && (
+                    {visBrevknapp && (
+                        <Button
+                            as="a"
+                            variant="secondary"
+                            size="small"
+                            href={getDokumentPdfUrl(props.dokument)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            icon={<EnvelopeClosedIcon aria-hidden />}
+                            aria-label={`Se brev: ${props.dokument.tittel} (åpnes i ny fane)`}
+                        >
+                            Se brev
+                        </Button>
+                    )}
+                    {!props.lesemodus && props.dokument.journalført && !props.dokument.brevErBestilt && (
                         <Button
                             style={{ alignSelf: 'flex-end' }}
                             variant="secondary"
@@ -298,7 +336,7 @@ const DokumentPanel = (props: { sakId: string; dokument: Dokument }) => {
                             Distribuer
                         </Button>
                     )}
-                    {skalDistribuere && (
+                    {!props.lesemodus && skalDistribuere && (
                         <DistribueringsModal
                             sakId={props.sakId}
                             dokumentId={props.dokument.id}

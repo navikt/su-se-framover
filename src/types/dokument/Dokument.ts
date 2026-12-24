@@ -4,6 +4,7 @@ export interface Dokument {
     id: string;
     journalpostId: Nullable<string>;
     tittel: string;
+    type?: 'VEDTAK' | 'VIKTIG' | 'ANNET';
     opprettet: string;
     journalført: boolean;
     brevErBestilt: boolean;

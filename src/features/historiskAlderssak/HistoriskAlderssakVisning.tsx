@@ -426,7 +426,7 @@ const HistoriskAlderssakVisning = (props: {
                                     <HistoriskInfotrygdVedtaksliste
                                         vedtak={vedtak}
                                         manglerVedtaksopplysninger={manglerVedtaksopplysninger}
-                                        onÅpneRevurdering={props.onÅpneRevurdering}
+                                        driftsFødselsnummer={props.sakId ? undefined : props.fnr}
                                     />
                                     <HistoriskeRevurderinger
                                         tittel="Avsluttede behandlinger uten vedtak"
