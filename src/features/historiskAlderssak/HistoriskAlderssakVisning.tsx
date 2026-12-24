@@ -398,18 +398,9 @@ const HistoriskAlderssakVisning = (props: {
                         () => <Loader title="Henter historiske revurderinger" size="large" />,
                         (error) => <HistoriskAlderssakApiErrorAlert error={error} />,
                         (resultat) => {
-                            if (!props.sakId) {
-                                return (
-                                    <HistoriskeRevurderinger
-                                        tittel="Historiske revurderinger"
-                                        tommelding="Det finnes ingen revurderinger gjort i SU-app for personen for infotrygd periodene."
-                                        revurderinger={resultat}
-                                        onVelg={props.onÅpneRevurdering}
-                                    />
-                                );
-                            }
-
-                            const behandlinger = resultat.filter((behandling) => behandling.sakId === props.sakId);
+                            const behandlinger = props.sakId
+                                ? resultat.filter((behandling) => behandling.sakId === props.sakId)
+                                : resultat;
                             const vedtak = behandlinger.flatMap((behandling) =>
                                 erVedtakIOversikt(behandling.vedtak) ? [{ behandling, vedtak: behandling.vedtak }] : [],
                             );
@@ -421,7 +412,7 @@ const HistoriskAlderssakVisning = (props: {
                                 <>
                                     <HistoriskeRevurderinger
                                         tittel="Åpne behandlinger"
-                                        tommelding="Ingen åpne historiske behandlinger på saken."
+                                        tommelding="Ingen åpne historiske behandlinger."
                                         revurderinger={behandlinger.filter(
                                             ({ status, vedtak }) =>
                                                 (vedtak === null || vedtak === undefined) &&
@@ -436,10 +427,6 @@ const HistoriskAlderssakVisning = (props: {
                                         )}
                                         onVelg={props.onÅpneRevurdering}
                                     />
-                                    <HistoriskInfotrygdVedtaksliste
-                                        vedtak={vedtak}
-                                        manglerVedtaksopplysninger={manglerVedtaksopplysninger}
-                                    />
                                     <HistoriskeRevurderinger
                                         tittel="Avsluttede behandlinger"
                                         tommelding="Ingen historiske behandlinger er avsluttet uten vedtak."
@@ -448,6 +435,11 @@ const HistoriskAlderssakVisning = (props: {
                                                 status === 'AVSLUTTET' && (vedtak === null || vedtak === undefined),
                                         )}
                                         onVelg={props.onÅpneRevurdering}
+                                    />
+                                    <HistoriskInfotrygdVedtaksliste
+                                        vedtak={vedtak}
+                                        manglerVedtaksopplysninger={manglerVedtaksopplysninger}
+                                        onÅpneRevurdering={props.onÅpneRevurdering}
                                     />
                                 </>
                             );
