@@ -108,6 +108,8 @@ const messages: { [key in ApiErrorCode]: string } = {
         'Det finnes ingen historiske Infotrygd-vedtaksdata for den valgte måneden.',
     [ApiErrorCode.HISTORISK_INFOTRYGD_REVURDERING_OVERLAPPER_ÅPEN_BEHANDLING]:
         'Valgt periode overlapper en åpen behandling for samme person.',
+    [ApiErrorCode.HISTORISK_INFOTRYGD_REVURDERING_OVERLAPPER_IVERKSATT_VEDTAK]:
+        'Minst én måned i perioden er allerede revurdert. Velg en annen periode.',
     [ApiErrorCode.HISTORISK_INFOTRYGD_OVERLAPPER_SU_APP]:
         'Valgt periode overlapper den perioden som allerede er innvilget i SU-appen.',
     [ApiErrorCode.HISTORISK_INFOTRYGD_PROJEKSJON_IKKE_FUNNET]: 'Fant ikke historiske Infotrygd-data for valgt periode.',

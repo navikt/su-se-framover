@@ -11,8 +11,11 @@ import LinkAsButton from '~src/components/linkAsButton/LinkAsButton';
 import { pipe } from '~src/lib/fp';
 import { useApiCall } from '~src/lib/hooks';
 import { HistoriskMånedsbeløpsperiode, HistoriskVedtaksperiode } from '~src/types/HistoriskAlderssak';
-import { HistoriskInfotrygdRevurdering } from '~src/types/HistoriskInfotrygdRevurdering';
-import { formatDate, formatDateTime } from '~src/utils/date/dateUtils';
+import {
+    HistoriskInfotrygdRevurdering,
+    HistoriskInfotrygdRevurderingIOversikt,
+} from '~src/types/HistoriskInfotrygdRevurdering';
+import { formatDate, formatDateTime, formatMonthYear } from '~src/utils/date/dateUtils';
 import { formatCurrency } from '~src/utils/format/formatUtils';
 
 import HistoriskAlderssakApiErrorAlert from './HistoriskAlderssakApiErrorAlert';
@@ -22,11 +25,15 @@ import {
     endringskoderForVisning,
     fradragskoderForVisning,
     godkjentAvOsForVisning,
+    hentSperredeVedtaksperioder,
     opphørsgrunnForVisning,
     resultatForVisning,
+    SperretVedtaksperiode,
     saksreferanseForVisning,
+    sperredeMånederForInfotrygdVedtak,
 } from './HistoriskAlderssakUtils';
 import styles from './HistoriskAlderssakVisning.module.less';
+import HistoriskInfotrygdVedtaksliste, { Oppsummeringslenke } from './HistoriskInfotrygdVedtaksliste';
 import OpprettHistoriskInfotrygdRevurdering from './OpprettHistoriskInfotrygdRevurdering';
 
 const formatPeriode = (periode: HistoriskVedtaksperiode): string => {
@@ -116,8 +123,13 @@ const Månedsbeløp = (props: { perioder: HistoriskMånedsbeløpsperiode[] }) =>
     );
 };
 
-const HistoriskPeriode = (props: { periode: HistoriskVedtaksperiode }) => {
+const HistoriskPeriode = (props: {
+    periode: HistoriskVedtaksperiode;
+    sperredePerioder: SperretVedtaksperiode[];
+    driftsFødselsnummer?: string;
+}) => {
     const { periode } = props;
+    const sperredeMåneder = sperredeMånederForInfotrygdVedtak(periode, props.sperredePerioder);
     const [åpen, setÅpen] = useState(false);
     const [månedsbeløp, hentMånedsbeløp] = useApiCall(hentHistoriskeMånedsbeløp);
 
@@ -136,12 +148,33 @@ const HistoriskPeriode = (props: { periode: HistoriskVedtaksperiode }) => {
                 <VStack gap="5">
                     <HStack gap="4" justify="space-between" align="start" wrap>
                         <VStack gap="1">
-                            <Heading level="2" size="small">
+                            <Heading level="3" size="small">
                                 {formatPeriode(periode)}
                             </Heading>
                             <BodyShort weight="semibold">{behandlingstypeForVisning(periode)}</BodyShort>
                         </VStack>
                     </HStack>
+
+                    {sperredeMåneder.length > 0 && (
+                        <ul>
+                            {sperredeMåneder.map((rad) => {
+                                const { fraOgMed, tilOgMed } = rad.måneder;
+                                const fra = formatMonthYear(fraOgMed);
+                                const til = formatMonthYear(tilOgMed);
+                                return (
+                                    <li key={`${rad.vedtak.id}-${fra}`}>
+                                        <BodyShort>
+                                            Allerede revurdert: {fra === til ? fra : `${fra}–${til}`}.{' '}
+                                            <Oppsummeringslenke
+                                                {...rad}
+                                                driftsFødselsnummer={props.driftsFødselsnummer}
+                                            />
+                                        </BodyShort>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
 
                     <dl className={styles.detaljer}>
                         <div>
@@ -300,7 +333,11 @@ const HistoriskPeriode = (props: { periode: HistoriskVedtaksperiode }) => {
     );
 };
 
-const HistoriskePerioder = (props: { perioder: HistoriskVedtaksperiode[] }) => {
+const HistoriskePerioder = (props: {
+    perioder: HistoriskVedtaksperiode[];
+    sperredePerioder: SperretVedtaksperiode[];
+    driftsFødselsnummer?: string;
+}) => {
     if (props.perioder.length === 0) {
         return <Alert variant="info">Ingen historiske vedtaksperioder ble funnet.</Alert>;
     }
@@ -308,25 +345,30 @@ const HistoriskePerioder = (props: { perioder: HistoriskVedtaksperiode[] }) => {
     return (
         <ol className={styles.tidslinje} aria-label="Historiske vedtaksperioder">
             {props.perioder.map((periode) => (
-                <HistoriskPeriode key={`${periode.stønadId}-${periode.vedtakId}`} periode={periode} />
+                <HistoriskPeriode
+                    key={`${periode.stønadId}-${periode.vedtakId}`}
+                    periode={periode}
+                    sperredePerioder={props.sperredePerioder}
+                    driftsFødselsnummer={props.driftsFødselsnummer}
+                />
             ))}
         </ol>
     );
 };
 
 const HistoriskeRevurderinger = (props: {
-    revurderinger: HistoriskInfotrygdRevurdering[];
+    revurderinger: HistoriskInfotrygdRevurderingIOversikt[];
     onVelg: (revurderingId: string, sakId: string) => void;
+    tittel: string;
+    tommelding: string;
 }) => (
-    <section aria-labelledby="historiske-revurderinger-tittel">
+    <section aria-label={props.tittel}>
         <VStack gap="4">
-            <Heading id="historiske-revurderinger-tittel" level="2" size="medium">
-                Historiske revurderinger
+            <Heading level="2" size="medium">
+                {props.tittel}
             </Heading>
             {props.revurderinger.length === 0 ? (
-                <Alert variant="info">
-                    Det finnes ingen revurderinger gjort i SU-app for personen for infotrygd periodene.
-                </Alert>
+                <Alert variant="info">{props.tommelding}</Alert>
             ) : (
                 <ul className={styles.behandlingsliste}>
                     {props.revurderinger.map((revurdering) => (
@@ -358,6 +400,7 @@ const HistoriskeRevurderinger = (props: {
 );
 
 const HistoriskAlderssakVisning = (props: {
+    sakId?: string;
     fnr: string;
     tilbakeHref: string;
     tilbakeTekst: string;
@@ -366,11 +409,17 @@ const HistoriskAlderssakVisning = (props: {
 }) => {
     const [vedtaksperioder, hentVedtaksperioder] = useApiCall(hentHistoriskeVedtaksperioder);
     const [revurderinger, hentRevurderinger] = useApiCall(hentHistoriskeInfotrygdRevurderinger);
+    const sperredePerioder = RemoteData.isSuccess(revurderinger)
+        ? hentSperredeVedtaksperioder(revurderinger.value)
+        : null;
+    const driftsFødselsnummer = props.sakId ? undefined : props.fnr;
 
     useEffect(() => {
         hentVedtaksperioder({ fnr: props.fnr });
         hentRevurderinger({ fnr: props.fnr });
     }, [hentRevurderinger, hentVedtaksperioder, props.fnr]);
+
+    const oppdaterOversikt = () => hentRevurderinger({ fnr: props.fnr });
 
     return (
         <section className={styles.side} aria-labelledby="infotrygd-tittel">
@@ -379,11 +428,7 @@ const HistoriskAlderssakVisning = (props: {
                     <Heading id="infotrygd-tittel" level="1" size="large" spacing>
                         Infotrygd-sak
                     </Heading>
-                    <BodyShort>Historiske vedtaksperioder for alderssaken.</BodyShort>
-                    <BodyShort>
-                        Saksreferansen vises som kontornummer / saksblokk / saksnummer. Behandlende kontor vises
-                        separat.
-                    </BodyShort>
+                    <BodyShort>Historiske revurderinger i SU-app og opprinnelige vedtak fra Infotrygd.</BodyShort>
                 </div>
 
                 {pipe(
@@ -391,32 +436,109 @@ const HistoriskAlderssakVisning = (props: {
                     RemoteData.fold(
                         () => null,
                         () => <Loader title="Henter historiske revurderinger" size="large" />,
-                        (error) => <HistoriskAlderssakApiErrorAlert error={error} />,
-                        (resultat) => (
-                            <HistoriskeRevurderinger revurderinger={resultat} onVelg={props.onÅpneRevurdering} />
+                        (error) => (
+                            <VStack gap="3" align="start">
+                                <HistoriskAlderssakApiErrorAlert error={error} />
+                                <Button type="button" variant="secondary" onClick={oppdaterOversikt}>
+                                    Hent revurderingsoversikten på nytt
+                                </Button>
+                            </VStack>
                         ),
+                        (resultat) => {
+                            if (!sperredePerioder) {
+                                return (
+                                    <Alert variant="error">
+                                        Revurderingsoversikten mangler gyldige vedtaksopplysninger.
+                                    </Alert>
+                                );
+                            }
+
+                            const behandlinger = props.sakId
+                                ? resultat.filter((behandling) => behandling.sakId === props.sakId)
+                                : resultat;
+                            const vedtak = sperredePerioder.filter(
+                                ({ behandling }) => !props.sakId || behandling.sakId === props.sakId,
+                            );
+                            const manglerVedtaksopplysninger = behandlinger.some(
+                                ({ status, vedtak }) => vedtak === null && status === 'IVERKSATT',
+                            );
+
+                            return (
+                                <>
+                                    <HistoriskeRevurderinger
+                                        tittel="Åpne behandlinger"
+                                        tommelding="Ingen åpne historiske behandlinger."
+                                        revurderinger={behandlinger.filter(
+                                            ({ status, vedtak }) =>
+                                                vedtak === null &&
+                                                [
+                                                    'OPPRETTET',
+                                                    'BEREGNET',
+                                                    'SIMULERT',
+                                                    'TIL_ATTESTERING',
+                                                    'ATTESTERT',
+                                                    'UNDERKJENT',
+                                                ].includes(status),
+                                        )}
+                                        onVelg={props.onÅpneRevurdering}
+                                    />
+                                    <HistoriskInfotrygdVedtaksliste
+                                        vedtak={vedtak}
+                                        manglerVedtaksopplysninger={manglerVedtaksopplysninger}
+                                        driftsFødselsnummer={driftsFødselsnummer}
+                                    />
+                                    <HistoriskeRevurderinger
+                                        tittel="Avsluttede behandlinger uten vedtak"
+                                        tommelding="Ingen historiske behandlinger er avsluttet uten vedtak."
+                                        revurderinger={behandlinger.filter(
+                                            ({ status, vedtak }) => status === 'AVSLUTTET' && vedtak === null,
+                                        )}
+                                        onVelg={props.onÅpneRevurdering}
+                                    />
+                                </>
+                            );
+                        },
                     ),
                 )}
 
-                {pipe(
-                    vedtaksperioder,
-                    RemoteData.fold(
-                        () => null,
-                        () => <Loader title="Henter historiske vedtaksperioder" size="large" />,
-                        (error) => <HistoriskAlderssakApiErrorAlert error={error} />,
-                        (perioder) => (
-                            <VStack gap="6">
-                                <OpprettHistoriskInfotrygdRevurdering
-                                    fnr={props.fnr}
-                                    vedtaksperioder={perioder}
-                                    onOpprettet={props.onRevurderingOpprettet}
-                                    onÅpneEksisterende={props.onÅpneRevurdering}
-                                />
-                                <HistoriskePerioder perioder={perioder} />
-                            </VStack>
-                        ),
-                    ),
-                )}
+                <section aria-labelledby="opprinnelige-infotrygd-vedtak-tittel">
+                    <VStack gap="6">
+                        <div>
+                            <Heading id="opprinnelige-infotrygd-vedtak-tittel" level="2" size="medium" spacing>
+                                Opprinnelige vedtak fra Infotrygd
+                            </Heading>
+                            <BodyShort>
+                                Saksreferansen vises som kontornummer / saksblokk / saksnummer. Behandlende kontor vises
+                                separat.
+                            </BodyShort>
+                        </div>
+                        {pipe(
+                            vedtaksperioder,
+                            RemoteData.fold(
+                                () => null,
+                                () => <Loader title="Henter historiske vedtaksperioder" size="large" />,
+                                (error) => <HistoriskAlderssakApiErrorAlert error={error} />,
+                                (perioder) => (
+                                    <>
+                                        <OpprettHistoriskInfotrygdRevurdering
+                                            fnr={props.fnr}
+                                            vedtaksperioder={perioder}
+                                            sperredePerioder={sperredePerioder}
+                                            onOppdaterOversikt={oppdaterOversikt}
+                                            onOpprettet={props.onRevurderingOpprettet}
+                                            onÅpneEksisterende={props.onÅpneRevurdering}
+                                        />
+                                        <HistoriskePerioder
+                                            perioder={perioder}
+                                            sperredePerioder={sperredePerioder ?? []}
+                                            driftsFødselsnummer={driftsFødselsnummer}
+                                        />
+                                    </>
+                                ),
+                            ),
+                        )}
+                    </VStack>
+                </section>
 
                 <div>
                     <LinkAsButton variant="secondary" href={props.tilbakeHref}>

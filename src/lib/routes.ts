@@ -50,6 +50,12 @@ export const historiskInfotrygdRevurderingDrift: Route<{ sakId: string; revurder
     createURL: ({ sakId, revurderingId }) => `/drift/infotrygd/${sakId}/revurderinger/${revurderingId}/`,
 };
 
+export const historiskInfotrygdVedtakDrift: Route<{ sakId: string; vedtakId: string }> = {
+    path: '/drift/infotrygd/:sakId/vedtak/:vedtakId/',
+    absPath: '/drift/infotrygd/:sakId/vedtak/:vedtakId/',
+    createURL: ({ sakId, vedtakId }) => `/drift/infotrygd/${sakId}/vedtak/${vedtakId}/`,
+};
+
 export const devTools: Route<never> = {
     path: '/devTools/',
     absPath: '/devTools/',
@@ -395,6 +401,12 @@ export const historiskInfotrygdRevurdering: Route<{ sakId: string; revurderingId
     path: 'infotrygd/revurderinger/:revurderingId/',
     absPath: '/saksoversikt/:sakId/infotrygd/revurderinger/:revurderingId/',
     createURL: ({ sakId, revurderingId }) => `/saksoversikt/${sakId}/infotrygd/revurderinger/${revurderingId}/`,
+};
+
+export const historiskInfotrygdVedtak: Route<{ sakId: string; vedtakId: string }> = {
+    path: 'infotrygd/vedtak/:vedtakId/',
+    absPath: '/saksoversikt/:sakId/infotrygd/vedtak/:vedtakId/',
+    createURL: ({ sakId, vedtakId }) => `/saksoversikt/${sakId}/infotrygd/vedtak/${vedtakId}/`,
 };
 
 //---------------Tilbakekreving-------------------------

@@ -49,6 +49,21 @@ vedtakets månedsbeløpsperioder med `vedtakId`. Detaljvisningen viser fra-og-me
 til-og-med, sats, fradrag, beregnet beløp og eventuell linje-ID, med egne laste-,
 feil- og tomtilstander.
 
+Revurderingsoversikten (`POST /historisk/alderssak/revurderinger/oversikt`)
+brukes til å sperre månedene fra og med første til og med siste måned i
+behandlinger med vedtak. Behandlinger uten vedtak sperrer ingen måneder.
+På det opprinnelige Infotrygd-vedtaket vises «Allerede revurdert» for de
+sperrede månedene, med lenke til den skrivebeskyttede oppsummeringen av
+vedtaket som gjelder. Ved eldre overlapp vises det sist iverksatte vedtaket
+for måneden. En ny periode kan ikke krysse en sperret måned.
+
+Hvis backend likevel avviser opprettelsen med `409` og
+`historisk_infotrygd_revurdering_overlapper_iverksatt_vedtak`, viser siden
+meldingen fra backend og henter revurderingsoversikten på nytt. Kontrakten
+for denne avvisningen er verifisert mot backendendringen i
+https://github.com/navikt/su-se-bakover/pull/3288
+(`e4a1adf6db3ef4e8c046e707f98822d1c5d9bdec`), ikke mot produksjon.
+
 Drift-siden har i tillegg et synlig, manuelt personoppslag for historisk stønad
 eller vedtak fra Infotrygd. Oppslaget bruker først finnes-ruten og navigerer ved
 treff til den samme historikkvisningen under `/drift/infotrygd/`.

@@ -9,7 +9,7 @@ interface Props {
     setValideringsfeil: (feil: string | undefined) => void;
 }
 
-const opphørsgrunner: { value: HistoriskInfotrygdManuellOpphørsgrunn; label: string }[] = [
+export const opphørsgrunner: { value: HistoriskInfotrygdManuellOpphørsgrunn; label: string }[] = [
     { value: 'FORMUE', label: 'Formue' },
     { value: 'UTENLANDSOPPHOLD', label: 'Utenlandsopphold' },
     { value: 'MANGLENDE_DOKUMENTASJON', label: 'Manglende dokumentasjon' },

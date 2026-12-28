@@ -1,3 +1,5 @@
+import { addMonths, eachMonthOfInterval } from 'date-fns';
+
 import {
     HistoriskBehandlingstype,
     HistoriskBosituasjon,
@@ -6,6 +8,104 @@ import {
     HistoriskSaksreferanse,
     HistoriskVedtaksperiode,
 } from '~src/types/HistoriskAlderssak';
+import type {
+    HistoriskInfotrygdRevurderingIOversikt,
+    HistoriskInfotrygdVedtakIOversikt,
+} from '~src/types/HistoriskInfotrygdRevurdering';
+import type { Periode } from '~src/types/Periode';
+import { parseValidIsoDateOnly, startenPåMnd } from '~src/utils/date/dateUtils';
+
+export type SperretVedtaksperiode = {
+    behandling: HistoriskInfotrygdRevurderingIOversikt;
+    vedtak: HistoriskInfotrygdVedtakIOversikt;
+    måneder: Periode<Date>;
+};
+
+const erVedtakIOversikt = (verdi: unknown): verdi is HistoriskInfotrygdVedtakIOversikt =>
+    typeof verdi === 'object' &&
+    verdi !== null &&
+    'id' in verdi &&
+    typeof verdi.id === 'string' &&
+    verdi.id.trim() !== '' &&
+    'iverksatt' in verdi &&
+    typeof verdi.iverksatt === 'string' &&
+    Number.isFinite(Date.parse(verdi.iverksatt)) &&
+    'type' in verdi &&
+    (verdi.type === 'ENDRING' || verdi.type === 'OPPHØR');
+
+const parseMåned = (dato: unknown): Date | null => {
+    const parsed = typeof dato === 'string' ? parseValidIsoDateOnly(dato) : null;
+    return parsed ? startenPåMnd(parsed) : null;
+};
+
+export const hentSperredeVedtaksperioder = (
+    oversikt: HistoriskInfotrygdRevurderingIOversikt[],
+): SperretVedtaksperiode[] | null => {
+    if (!Array.isArray(oversikt)) return null;
+
+    const perioder: SperretVedtaksperiode[] = [];
+    for (const behandling of oversikt) {
+        if (!behandling || typeof behandling !== 'object') return null;
+        const { periode, vedtak, sakId } = behandling;
+        if (vedtak === null) continue;
+        if (!erVedtakIOversikt(vedtak) || typeof sakId !== 'string' || !sakId.trim()) return null;
+
+        const fraOgMed = parseMåned(periode?.fraOgMed);
+        const tilOgMed = parseMåned(periode?.tilOgMed);
+        if (!fraOgMed || !tilOgMed || fraOgMed > tilOgMed) return null;
+
+        perioder.push({ behandling, vedtak, måneder: { fraOgMed, tilOgMed } });
+    }
+    return perioder;
+};
+
+export const overlapperSperretMåned = (fra: Date, til: Date, sperredePerioder: SperretVedtaksperiode[]): boolean => {
+    const fraMåned = startenPåMnd(fra);
+    const tilMåned = startenPåMnd(til);
+    return sperredePerioder.some(({ måneder }) => fraMåned <= måneder.tilOgMed && tilMåned >= måneder.fraOgMed);
+};
+
+export const sperredeMånederForInfotrygdVedtak = (
+    periode: Pick<HistoriskVedtaksperiode, 'fraOgMed' | 'tilOgMed'>,
+    sperredePerioder: SperretVedtaksperiode[],
+): SperretVedtaksperiode[] => {
+    const fra = parseMåned(periode.fraOgMed);
+    const til = parseMåned(periode.tilOgMed);
+    if (!fra && !til) return [];
+
+    const vedtakForMåned = new Map<number, SperretVedtaksperiode>();
+    // Som i backend vinner nyeste iverksettelse, med vedtaks-ID som siste sorteringsnøkkel.
+    const nanosekunder = (tidspunkt: string) => Number(tidspunkt.match(/\.(\d+)/)?.[1]?.padEnd(9, '0') ?? 0);
+    const sortertePerioder = sperredePerioder.toSorted((a, b) => {
+        const tidspunktA = a.vedtak.iverksatt;
+        const tidspunktB = b.vedtak.iverksatt;
+        return (
+            Date.parse(tidspunktA) - Date.parse(tidspunktB) ||
+            nanosekunder(tidspunktA) - nanosekunder(tidspunktB) ||
+            a.vedtak.id.localeCompare(b.vedtak.id)
+        );
+    });
+    for (const rad of sortertePerioder) {
+        const fraOgMed = fra && fra > rad.måneder.fraOgMed ? fra : rad.måneder.fraOgMed;
+        const tilOgMed = til && til < rad.måneder.tilOgMed ? til : rad.måneder.tilOgMed;
+        if (fraOgMed > tilOgMed) continue;
+        for (const måned of eachMonthOfInterval({ start: fraOgMed, end: tilOgMed })) {
+            vedtakForMåned.set(måned.getTime(), rad);
+        }
+    }
+
+    const perioder: SperretVedtaksperiode[] = [];
+    for (const [tid, rad] of [...vedtakForMåned].toSorted(([a], [b]) => a - b)) {
+        const måned = new Date(tid);
+        const forrige = perioder.at(-1);
+        if (forrige?.vedtak.id === rad.vedtak.id && addMonths(forrige.måneder.tilOgMed, 1).getTime() === tid) {
+            forrige.måneder.tilOgMed = måned;
+        } else {
+            perioder.push({ ...rad, måneder: { fraOgMed: måned, tilOgMed: måned } });
+        }
+    }
+    return perioder;
+};
 
 export const hentFnrFraNavigasjon = (state: unknown): string | null => {
     if (typeof state !== 'object' || state === null || !('fnr' in state)) {

@@ -11,6 +11,7 @@ import {
     HistoriskInfotrygdAvsluttRequest,
     HistoriskInfotrygdMånedsgrunnlag,
     HistoriskInfotrygdRevurdering,
+    HistoriskInfotrygdRevurderingIOversikt,
     HistoriskInfotrygdRevurderingRequest,
     OppdaterHistoriskInfotrygdVedtaksbrevRequest,
 } from '~src/types/HistoriskInfotrygdRevurdering';
@@ -96,11 +97,18 @@ export async function avsluttHistoriskInfotrygdRevurdering(args: {
 
 export async function hentHistoriskeInfotrygdRevurderinger(
     request: HistoriskAlderssakRequest,
-): Promise<ApiClientResult<HistoriskInfotrygdRevurdering[]>> {
+): Promise<ApiClientResult<HistoriskInfotrygdRevurderingIOversikt[]>> {
     return apiClient({
         url: '/historisk/alderssak/revurderinger/oversikt',
         method: 'POST',
         body: { fnr: request.fnr },
+    });
+}
+
+export async function hentHistoriskInfotrygdVedtaksoppsummering(vedtakId: string): Promise<ApiClientResult<unknown>> {
+    return apiClient({
+        url: `/historisk/alderssak/vedtak/${encodeURIComponent(vedtakId)}/oppsummering`,
+        method: 'GET',
     });
 }
 

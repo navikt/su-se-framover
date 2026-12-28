@@ -15,6 +15,7 @@ const HistoriskAlderssak = () => {
     if (sak.sakstype === Sakstype.Alder) {
         return (
             <HistoriskAlderssakVisning
+                sakId={sak.id}
                 fnr={sak.fnr}
                 tilbakeHref={Routes.saksoversiktValgtSak.createURL({ sakId: sak.id })}
                 tilbakeTekst="Tilbake til saksoversikten"

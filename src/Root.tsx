@@ -64,6 +64,9 @@ const HistoriskAlderssak = lazy(() => import('./pages/saksbehandling/historiskAl
 const HistoriskInfotrygdRevurdering = lazy(
     () => import('./pages/saksbehandling/historiskAlderssak/HistoriskInfotrygdRevurdering'),
 );
+const HistoriskInfotrygdVedtak = lazy(
+    () => import('./pages/saksbehandling/historiskAlderssak/HistoriskInfotrygdVedtak'),
+);
 
 const ScrollToTop = () => {
     const { pathname } = useLocation();
@@ -168,6 +171,10 @@ const AppRoutes = () => {
                         path={routes.historiskInfotrygdRevurdering.path}
                         element={<WithDocTitle title="Historisk revurdering" Page={HistoriskInfotrygdRevurdering} />}
                     />
+                    <Route
+                        path={routes.historiskInfotrygdVedtak.path}
+                        element={<WithDocTitle title="Historisk vedtak" Page={HistoriskInfotrygdVedtak} />}
+                    />
 
                     <Route path={routes.tilbakekrevingRoot.path} element={<Tilbakekreving />} />
                 </Route>
@@ -182,6 +189,10 @@ const AppRoutes = () => {
                 <Route
                     path={routes.historiskInfotrygdRevurderingDrift.path}
                     element={<WithDocTitle title="Historisk revurdering" Page={HistoriskInfotrygdRevurdering} />}
+                />
+                <Route
+                    path={routes.historiskInfotrygdVedtakDrift.path}
+                    element={<WithDocTitle title="Historisk vedtak" Page={HistoriskInfotrygdVedtak} />}
                 />
                 <Route path={routes.drift.path} element={<WithDocTitle title="Drift" Page={Drift} />} />
                 <Route

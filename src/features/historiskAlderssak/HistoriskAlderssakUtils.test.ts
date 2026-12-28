@@ -1,4 +1,5 @@
 import { HistoriskMånedsbeløpsperiode, HistoriskVedtaksperiode } from '~src/types/HistoriskAlderssak';
+import type { HistoriskInfotrygdRevurderingIOversikt } from '~src/types/HistoriskInfotrygdRevurdering';
 
 import {
     behandlingstypeForVisning,
@@ -9,9 +10,12 @@ import {
     fradragskoderForVisning,
     godkjentAvOsForVisning,
     hentFnrFraNavigasjon,
+    hentSperredeVedtaksperioder,
     opphørsgrunnForVisning,
+    overlapperSperretMåned,
     resultatForVisning,
     saksreferanseForVisning,
+    sperredeMånederForInfotrygdVedtak,
 } from './HistoriskAlderssakUtils';
 
 const lagPeriode = (overrides: Partial<HistoriskVedtaksperiode> = {}): HistoriskVedtaksperiode => ({
@@ -43,6 +47,90 @@ const lagPeriode = (overrides: Partial<HistoriskVedtaksperiode> = {}): Historisk
     mottattFraOs: '2020-01-02T10:05:00',
     godkjentAvOs: 'J',
     ...overrides,
+});
+
+describe('sperrede måneder for historisk revurdering', () => {
+    const iverksatt: HistoriskInfotrygdRevurderingIOversikt = {
+        id: 'behandling-1',
+        sakId: 'sak-1',
+        status: 'IVERKSATT',
+        periode: { fraOgMed: '2026-02-04', tilOgMed: '2026-02-20' },
+        vedtak: { id: 'vedtak-1', iverksatt: '2026-06-01T12:00:00Z', type: 'ENDRING' },
+    };
+
+    it('sperrer hele vedtaksmåneden og perioder som krysser den, men ikke månedene på hver side', () => {
+        const januar = new Date(2026, 0, 1);
+        const februar = new Date(2026, 1, 1);
+        const mars = new Date(2026, 2, 1);
+        const sperredePerioder = hentSperredeVedtaksperioder([
+            iverksatt,
+            {
+                ...iverksatt,
+                id: 'åpen',
+                status: 'OPPRETTET',
+                vedtak: null,
+                periode: { fraOgMed: '2026-01-01', tilOgMed: '2026-01-31' },
+            },
+            {
+                ...iverksatt,
+                id: 'avsluttet',
+                status: 'AVSLUTTET',
+                vedtak: null,
+                periode: { fraOgMed: '2026-03-01', tilOgMed: '2026-03-31' },
+            },
+        ]);
+        if (!sperredePerioder) throw new Error('Forventet en gyldig oversikt');
+
+        expect(overlapperSperretMåned(januar, januar, sperredePerioder)).toBe(false);
+        expect(overlapperSperretMåned(februar, februar, sperredePerioder)).toBe(true);
+        expect(overlapperSperretMåned(mars, mars, sperredePerioder)).toBe(false);
+        expect(overlapperSperretMåned(januar, mars, sperredePerioder)).toBe(true);
+    });
+
+    it('merker bare overlappende måneder på Infotrygd-vedtaket og beholder riktig vedtaks-ID', () => {
+        const sperredePerioder = hentSperredeVedtaksperioder([
+            { ...iverksatt, periode: { fraOgMed: '2025-12-01', tilOgMed: '2026-02-28' } },
+        ]);
+        if (!sperredePerioder) throw new Error('Forventet en gyldig oversikt');
+
+        const treff = sperredeMånederForInfotrygdVedtak(
+            { fraOgMed: '2026-01-01', tilOgMed: '2026-03-31' },
+            sperredePerioder,
+        );
+
+        expect(treff).toMatchObject([
+            {
+                vedtak: { id: 'vedtak-1' },
+                måneder: { fraOgMed: new Date(2026, 0, 1), tilOgMed: new Date(2026, 1, 1) },
+            },
+        ]);
+    });
+
+    it('skiller en ugyldig vedtaksperiode fra en oversikt uten sperrer', () => {
+        expect(hentSperredeVedtaksperioder([])).toEqual([]);
+        expect(
+            hentSperredeVedtaksperioder([
+                { ...iverksatt, periode: { fraOgMed: '2026-02-30', tilOgMed: '2026-02-28' } },
+            ]),
+        ).toBeNull();
+    });
+
+    it('viser bare gjeldende vedtak per måned når eldre vedtak overlapper', () => {
+        const sperredePerioder = hentSperredeVedtaksperioder([
+            { ...iverksatt, vedtak: { id: 'nyere', iverksatt: '2026-06-01T12:00:00.000001Z', type: 'OPPHØR' } },
+            { ...iverksatt, periode: { fraOgMed: '2026-01-01', tilOgMed: '2026-03-31' } },
+        ]);
+        if (!sperredePerioder) throw new Error('Forventet en gyldig oversikt');
+
+        expect(sperredeMånederForInfotrygdVedtak(iverksatt.periode, sperredePerioder)).toMatchObject([
+            { vedtak: { id: 'nyere' } },
+        ]);
+        expect(
+            sperredeMånederForInfotrygdVedtak({ fraOgMed: '2026-01-01', tilOgMed: '2026-03-31' }, sperredePerioder).map(
+                ({ vedtak }) => vedtak.id,
+            ),
+        ).toEqual(['vedtak-1', 'nyere', 'vedtak-1']);
+    });
 });
 
 const lagMånedsbeløp = (overrides: Partial<HistoriskMånedsbeløpsperiode> = {}): HistoriskMånedsbeløpsperiode => ({
