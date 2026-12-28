@@ -39,6 +39,15 @@
         font-family: inherit;
         font-size: inherit;
     }
+
+    // EasyMDE bruker store, viewport-avhengige størrelser. Bruk Aksels heading-størrelser i stedet.
+    :global(.cm-s-easymde .cm-header-1) {
+        font-size: var(--a-font-size-heading-small);
+    }
+
+    :global(.cm-s-easymde .cm-header-2) {
+        font-size: var(--a-font-size-heading-xsmall);
+    }
 }
 
 .markdownDescription {
