@@ -7,6 +7,7 @@ import ApiErrorAlert from '~src/components/apiErrorAlert/ApiErrorAlert';
 import { ApiResult, useAutosaveOnUpdate } from '~src/lib/hooks';
 import { useI18n } from '~src/lib/i18n';
 import { fjernOverflødigLinjeskift } from '~src/utils/fritekst/fritekstUtil.ts';
+import MarkdownEditor from './MarkdownEditor';
 import styles from './TextareaWithAutosave.module.less';
 
 const messages = {
@@ -22,6 +23,7 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
         value: string;
         description?: string[];
         readOnly?: boolean;
+        markdown?: boolean;
     };
     save: {
         handleSave: (fritekst: string) => void | Promise<unknown>;
@@ -37,66 +39,101 @@ const TextareaWithAutosaveRhf = <T extends object, U extends FieldValues>(props:
         await props.save.handleSave(props.textarea.value);
     });
     const lagringPågår = isSaving || RemoteData.isPending(props.save.status);
+    const lagreStatus = (
+        <div>
+            {lagringPågår ? <Loader size="small" /> : null}
+            {!lagringPågår && RemoteData.isSuccess(props.save.status) ? <SuccessIcon width={20} /> : null}
+            {!lagringPågår && RemoteData.isFailure(props.save.status) ? <ErrorIcon width={20} /> : null}
+        </div>
+    );
 
     return (
         <div className={styles.fritekstOgVisBrevContainer}>
             <Controller
                 control={props.textarea.control}
                 name={props.textarea.name}
-                render={({ field, fieldState }) => (
-                    <Textarea
-                        className={styles.textarea}
-                        {...field}
-                        readOnly={props.textarea.readOnly}
-                        onPaste={(e) => {
-                            if (props.textarea.readOnly) {
-                                return;
-                            }
-
-                            e.preventDefault();
-                            field.onChange(fjernOverflødigLinjeskift(e, field.value ?? ''));
-                        }}
-                        description={
-                            props.textarea.description && (
+                render={({ field, fieldState }) =>
+                    props.textarea.markdown ? (
+                        <MarkdownEditor
+                            label={
                                 <div className={styles.textareaLabel}>
-                                    <div>
-                                        {props.textarea.description.map((desc) => (
-                                            <BodyShort key={desc}>{desc}</BodyShort>
-                                        ))}
-                                    </div>
-                                    <div>
-                                        {lagringPågår ? <Loader size="small" /> : null}
-                                        {!lagringPågår && RemoteData.isSuccess(props.save.status) ? (
-                                            <SuccessIcon width={20} />
-                                        ) : null}
-                                        {!lagringPågår && RemoteData.isFailure(props.save.status) ? (
-                                            <ErrorIcon width={20} />
-                                        ) : null}
-                                    </div>
+                                    {props.textarea.label}
+                                    {!props.textarea.description && lagreStatus}
                                 </div>
-                            )
-                        }
-                        minRows={5}
-                        label={
-                            <div className={styles.textareaLabel}>
-                                {props.textarea.label}
-                                {!props.textarea.description && (
-                                    <div>
-                                        {lagringPågår ? <Loader size="small" /> : null}
-                                        {!lagringPågår && RemoteData.isSuccess(props.save.status) ? (
-                                            <SuccessIcon width={20} />
-                                        ) : null}
-                                        {!lagringPågår && RemoteData.isFailure(props.save.status) ? (
-                                            <ErrorIcon width={20} />
-                                        ) : null}
+                            }
+                            description={
+                                props.textarea.description && (
+                                    <div className={styles.textareaLabel}>
+                                        <div>
+                                            {props.textarea.description.map((desc) => (
+                                                <BodyShort key={desc}>{desc}</BodyShort>
+                                            ))}
+                                        </div>
+                                        {lagreStatus}
                                     </div>
-                                )}
-                            </div>
-                        }
-                        value={field.value ?? ''}
-                        error={fieldState.error?.message}
-                    />
-                )}
+                                )
+                            }
+                            value={field.value ?? ''}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            readOnly={props.textarea.readOnly}
+                            error={fieldState.error?.message}
+                        />
+                    ) : (
+                        <Textarea
+                            className={styles.textarea}
+                            {...field}
+                            readOnly={props.textarea.readOnly}
+                            onPaste={(e) => {
+                                if (props.textarea.readOnly) {
+                                    return;
+                                }
+
+                                e.preventDefault();
+                                field.onChange(fjernOverflødigLinjeskift(e, field.value ?? ''));
+                            }}
+                            description={
+                                props.textarea.description && (
+                                    <div className={styles.textareaLabel}>
+                                        <div>
+                                            {props.textarea.description.map((desc) => (
+                                                <BodyShort key={desc}>{desc}</BodyShort>
+                                            ))}
+                                        </div>
+                                        <div>
+                                            {lagringPågår ? <Loader size="small" /> : null}
+                                            {!lagringPågår && RemoteData.isSuccess(props.save.status) ? (
+                                                <SuccessIcon width={20} />
+                                            ) : null}
+                                            {!lagringPågår && RemoteData.isFailure(props.save.status) ? (
+                                                <ErrorIcon width={20} />
+                                            ) : null}
+                                        </div>
+                                    </div>
+                                )
+                            }
+                            minRows={5}
+                            label={
+                                <div className={styles.textareaLabel}>
+                                    {props.textarea.label}
+                                    {!props.textarea.description && (
+                                        <div>
+                                            {lagringPågår ? <Loader size="small" /> : null}
+                                            {!lagringPågår && RemoteData.isSuccess(props.save.status) ? (
+                                                <SuccessIcon width={20} />
+                                            ) : null}
+                                            {!lagringPågår && RemoteData.isFailure(props.save.status) ? (
+                                                <ErrorIcon width={20} />
+                                            ) : null}
+                                        </div>
+                                    )}
+                                </div>
+                            }
+                            value={field.value ?? ''}
+                            error={fieldState.error?.message}
+                        />
+                    )
+                }
             />
             {!lagringPågår && RemoteData.isFailure(props.save.status) && (
                 <ApiErrorAlert variant="error" error={props.save.status.error} />

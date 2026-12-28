@@ -29,3 +29,24 @@
 .seBrevButton {
     width: @knappBredde;
 }
+
+.markdownEditor {
+    display: flex;
+    flex-direction: column;
+    gap: @spacing-xs;
+
+    :global(.EasyMDEContainer .CodeMirror) {
+        font-family: inherit;
+        font-size: inherit;
+    }
+}
+
+.markdownDescription {
+    width: 100%;
+}
+
+.markdownToolbarKnapp {
+    font-weight: 600;
+    width: auto !important;
+    padding: 0 0.5rem !important;
+}
