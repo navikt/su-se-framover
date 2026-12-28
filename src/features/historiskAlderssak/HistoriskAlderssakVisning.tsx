@@ -125,6 +125,7 @@ const Månedsbeløp = (props: { perioder: HistoriskMånedsbeløpsperiode[] }) =>
 
 const HistoriskPeriode = (props: {
     periode: HistoriskVedtaksperiode;
+    fnr: string;
     sperredePerioder: SperretVedtaksperiode[];
     driftsFødselsnummer?: string;
 }) => {
@@ -133,11 +134,13 @@ const HistoriskPeriode = (props: {
     const [åpen, setÅpen] = useState(false);
     const [månedsbeløp, hentMånedsbeløp] = useApiCall(hentHistoriskeMånedsbeløp);
 
+    const lastMånedsbeløp = () => hentMånedsbeløp({ vedtakId: periode.vedtakId, fnr: props.fnr });
+
     const handleToggle = (skalÅpnes: boolean) => {
         setÅpen(skalÅpnes);
 
         if (skalÅpnes && RemoteData.isInitial(månedsbeløp)) {
-            hentMånedsbeløp({ vedtakId: periode.vedtakId });
+            lastMånedsbeløp();
         }
     };
 
@@ -316,7 +319,7 @@ const HistoriskPeriode = (props: {
                                                 type="button"
                                                 variant="secondary"
                                                 size="small"
-                                                onClick={() => hentMånedsbeløp({ vedtakId: periode.vedtakId })}
+                                                onClick={lastMånedsbeløp}
                                             >
                                                 Prøv igjen
                                             </Button>
@@ -335,6 +338,7 @@ const HistoriskPeriode = (props: {
 
 const HistoriskePerioder = (props: {
     perioder: HistoriskVedtaksperiode[];
+    fnr: string;
     sperredePerioder: SperretVedtaksperiode[];
     driftsFødselsnummer?: string;
 }) => {
@@ -348,6 +352,7 @@ const HistoriskePerioder = (props: {
                 <HistoriskPeriode
                     key={`${periode.stønadId}-${periode.vedtakId}`}
                     periode={periode}
+                    fnr={props.fnr}
                     sperredePerioder={props.sperredePerioder}
                     driftsFødselsnummer={props.driftsFødselsnummer}
                 />
@@ -530,6 +535,7 @@ const HistoriskAlderssakVisning = (props: {
                                         />
                                         <HistoriskePerioder
                                             perioder={perioder}
+                                            fnr={props.fnr}
                                             sperredePerioder={sperredePerioder ?? []}
                                             driftsFødselsnummer={driftsFødselsnummer}
                                         />
