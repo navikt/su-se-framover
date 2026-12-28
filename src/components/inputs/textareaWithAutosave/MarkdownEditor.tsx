@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { rensLimtInnTekst } from '~src/utils/fritekst/fritekstUtil.ts';
 import styles from './TextareaWithAutosave.module.less';
 
-// Kun overskrift 1 og 2. Ikoner settes som tekst for å unngå Font Awesome fra CDN.
+// Overskrift 1 og 2, fet skrift og punktliste. Ikoner settes som tekst for å unngå Font Awesome fra CDN.
 const lagToolbar = (EasyMDEKlasse: typeof EasyMDE): EasyMDE.Options['toolbar'] => [
     {
         name: 'heading-1',
@@ -22,11 +22,25 @@ const lagToolbar = (EasyMDEKlasse: typeof EasyMDE): EasyMDE.Options['toolbar'] =
         icon: 'H2',
         title: 'Overskrift 2',
     },
+    {
+        name: 'bold',
+        action: EasyMDEKlasse.toggleBold,
+        className: styles.markdownToolbarKnapp,
+        icon: '<strong>B</strong>',
+        title: 'Fet skrift',
+    },
+    {
+        name: 'unordered-list',
+        action: EasyMDEKlasse.toggleUnorderedList,
+        className: styles.markdownToolbarKnapp,
+        icon: '• Liste',
+        title: 'Punktliste',
+    },
 ];
 
-// Slår av alle standard hurtigtaster unntatt overskrift 1 og 2.
+// Slår av alle standard hurtigtaster unntatt overskrift 1 og 2, fet skrift og punktliste.
 const shortcuts: EasyMDE.Options['shortcuts'] = {
-    toggleBold: null,
+    toggleBold: 'Cmd-B',
     toggleItalic: null,
     drawLink: null,
     toggleHeadingSmaller: null,
@@ -41,7 +55,7 @@ const shortcuts: EasyMDE.Options['shortcuts'] = {
     drawImage: null,
     toggleBlockquote: null,
     toggleOrderedList: null,
-    toggleUnorderedList: null,
+    toggleUnorderedList: 'Cmd-L',
     toggleCheckList: null,
     toggleCodeBlock: null,
     togglePreview: null,
@@ -93,6 +107,8 @@ const MarkdownEditor = (props: {
                 status: false,
                 toolbar: readOnlyRef.current ? false : lagToolbar(EasyMDEKlasse),
                 toolbarTips: true,
+                // Samme punkttegn som fritekstUtil gjenkjenner ved innliming.
+                unorderedListStyle: '-',
                 shortcuts,
                 minHeight: '120px',
                 forceSync: false,
