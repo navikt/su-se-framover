@@ -1,6 +1,13 @@
 export type Statistikkoppløsning = 'UKE' | 'MÅNED' | 'ÅR';
 
-export type SakStatistikkKategori = 'SØKNAD' | 'REVURDERING' | 'KLAGE' | 'STANS' | 'GJENOPPTAK' | 'TILBAKEKREVING';
+export type SakStatistikkKategori =
+    | 'SØKNAD'
+    | 'REVURDERING'
+    | 'KLAGE'
+    | 'STANS'
+    | 'GJENOPPTAK'
+    | 'TILBAKEKREVING'
+    | 'REGULERING';
 
 export type Behandlingstidsmåling =
     | 'TOTAL_BEHANDLINGSTID'
