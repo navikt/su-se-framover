@@ -54,7 +54,15 @@ import {
 } from './statistikkUtils';
 import { useSakstatistikk } from './useStatistikk';
 
-const kategorier: SakStatistikkKategori[] = ['SØKNAD', 'REVURDERING', 'KLAGE', 'STANS', 'GJENOPPTAK', 'TILBAKEKREVING'];
+const kategorier: SakStatistikkKategori[] = [
+    'SØKNAD',
+    'REVURDERING',
+    'KLAGE',
+    'STANS',
+    'GJENOPPTAK',
+    'TILBAKEKREVING',
+    'REGULERING',
+];
 
 const målinger: Behandlingstidsmåling[] = [
     'TOTAL_BEHANDLINGSTID',
