@@ -38,13 +38,13 @@ describe('historiskAlderssakApi', () => {
         });
     });
 
-    it('henter månedsbeløp med bare vedtaks-ID', async () => {
-        await hentHistoriskeMånedsbeløp({ vedtakId: 'vedtak-1' });
+    it('henter månedsbeløp med vedtaks-ID og fødselsnummer', async () => {
+        await hentHistoriskeMånedsbeløp({ vedtakId: 'vedtak-1', fnr: '12345678910' });
 
         expect(apiClientMock).toHaveBeenCalledWith({
             url: '/historisk/alderssak/manedsbelop',
             method: 'POST',
-            body: { vedtakId: 'vedtak-1' },
+            body: { vedtakId: 'vedtak-1', fnr: '12345678910' },
         });
     });
 });

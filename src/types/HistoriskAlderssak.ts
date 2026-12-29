@@ -4,6 +4,7 @@ export interface HistoriskAlderssakRequest {
 
 export interface HistoriskeAldersmånedsbeløpRequest {
     vedtakId: string;
+    fnr: string;
 }
 
 export interface HarHistoriskAlderssakResponse {

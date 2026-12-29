@@ -53,7 +53,7 @@ export async function hentHistoriskeMånedsbeløp(
     return apiClient({
         url: '/historisk/alderssak/manedsbelop',
         method: 'POST',
-        body: { vedtakId: request.vedtakId },
+        body: { vedtakId: request.vedtakId, fnr: request.fnr },
     });
 }
 
