@@ -242,18 +242,11 @@ export async function dryRunPersonhendelser(args: {
     });
 }
 
-export interface StartHistoriskKonverteringResponse {
-    projeksjonId: string;
-}
-
 export type HistoriskKonverteringStatus = 'PÅGÅR' | 'FULLFØRT' | 'FEILET';
 
 export interface HistoriskKonvertering {
-    id: string;
     importId: string;
     status: HistoriskKonverteringStatus;
-    dryRun: boolean;
-    maksAntallStønader: Nullable<number>;
     antallStønader: number;
     avviksoppsummering: Record<string, number>;
     forbehold: string[];
@@ -262,27 +255,26 @@ export interface HistoriskKonvertering {
     feilbeskrivelse: Nullable<string>;
 }
 
-export async function konverterImport(args: {
-    importId: string;
-    maksAntallStønader?: number;
-}): Promise<ApiClientResult<StartHistoriskKonverteringResponse>> {
-    const query =
-        args.maksAntallStønader !== undefined
-            ? `?${new URLSearchParams({ maksAntallStonader: args.maksAntallStønader.toString() })}`
-            : '';
-
+export async function konverterImport(args: { importId: string }): Promise<ApiClientResult<void>> {
     return apiClient({
-        url: `/drift/supstonadhistorisk/import/${encodeURIComponent(args.importId)}/konverter${query}`,
+        url: `/drift/supstonadhistorisk/import/${encodeURIComponent(args.importId)}/konverter`,
         method: 'POST',
         request: { headers: new Headers({ Accept: 'application/json' }) },
     });
 }
 
-export async function hentHistoriskeKonverteringer(args: {
-    importId: string;
-}): Promise<ApiClientResult<HistoriskKonvertering[]>> {
+export async function slettHistoriskKonvertering(args: { importId: string }): Promise<ApiClientResult<void>> {
     return apiClient({
-        url: `/drift/supstonadhistorisk/import/${encodeURIComponent(args.importId)}/konverteringer`,
+        url: `/drift/supstonadhistorisk/import/${encodeURIComponent(args.importId)}/konvertering`,
+        method: 'DELETE',
+    });
+}
+
+export async function hentHistoriskKonvertering(args: {
+    importId: string;
+}): Promise<ApiClientResult<Nullable<HistoriskKonvertering>>> {
+    return apiClient({
+        url: `/drift/supstonadhistorisk/import/${encodeURIComponent(args.importId)}/konvertering`,
         method: 'GET',
         request: { headers: new Headers({ Accept: 'application/json' }) },
     });

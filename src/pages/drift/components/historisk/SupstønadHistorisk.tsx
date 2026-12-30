@@ -19,11 +19,12 @@ import {
     HistoriskImportOversikt,
     HistoriskKonvertering,
     hentHistoriskeImporter,
-    hentHistoriskeKonverteringer,
+    hentHistoriskKonvertering,
     hentUttrekkSupstønadHistorisk,
     ImportStatus,
     konverterImport,
     slettHistoriskImport,
+    slettHistoriskKonvertering,
     startHistoriskImport,
     tellRaderSupstønadHistorisk,
 } from '~src/api/driftApi';
@@ -206,7 +207,7 @@ const ImportRad = (props: { import_: HistoriskImportOversikt; onSlettet: () => v
     const { import_, onSlettet } = props;
     const [bekreftSlett, setBekreftSlett] = useState(false);
     const [slettStatus, slett, resetSlettStatus] = useApiCall(slettHistoriskImport);
-    const [visKonverteringer, setVisKonverteringer] = useState(false);
+    const [visKonvertering, setVisKonvertering] = useState(false);
 
     const kanSlettes = import_.status !== 'PÅGÅR';
 
@@ -230,10 +231,10 @@ const ImportRad = (props: { import_: HistoriskImportOversikt; onSlettet: () => v
                             <Button
                                 variant="secondary"
                                 size="small"
-                                onClick={() => setVisKonverteringer((vises) => !vises)}
-                                aria-expanded={visKonverteringer}
+                                onClick={() => setVisKonvertering((vises) => !vises)}
+                                aria-expanded={visKonvertering}
                             >
-                                {visKonverteringer ? 'Skjul konvertering' : 'Konverter import'}
+                                {visKonvertering ? 'Skjul konvertering' : 'Konverter import'}
                             </Button>
                         )}
                     </div>
@@ -288,10 +289,10 @@ const ImportRad = (props: { import_: HistoriskImportOversikt; onSlettet: () => v
                     )}
                 </Table.DataCell>
             </Table.Row>
-            {visKonverteringer && (
+            {visKonvertering && (
                 <Table.Row>
                     <Table.DataCell colSpan={7}>
-                        <Konverteringer importId={import_.id} />
+                        <Konverteringspanel importId={import_.id} />
                     </Table.DataCell>
                 </Table.Row>
             )}
@@ -299,83 +300,106 @@ const ImportRad = (props: { import_: HistoriskImportOversikt; onSlettet: () => v
     );
 };
 
-const Konverteringer = (props: { importId: string }) => {
-    const [konverteringer, setKonverteringer] = useState<HistoriskKonvertering[]>([]);
-    const [maksAntallStønader, setMaksAntallStønader] = useState('100');
-    const [hentStatus, hentKonverteringer] = useApiCall(hentHistoriskeKonverteringer);
+const Konverteringspanel = (props: { importId: string }) => {
+    const [bekreftSletting, setBekreftSletting] = useState(false);
+    const [hentStatus, hentKonvertering] = useApiCall(hentHistoriskKonvertering);
     const [startStatus, startKonvertering, resetStartStatus] = useApiCall(konverterImport);
+    const [slettStatus, slettKonvertering, resetSlettStatus] = useApiCall(slettHistoriskKonvertering);
+    const aktivKonvertering = RemoteData.isSuccess(hentStatus) ? hentStatus.value : null;
+    const kanSlette = aktivKonvertering !== null && aktivKonvertering.status !== 'PÅGÅR';
 
     const hent = () => {
-        hentKonverteringer({ importId: props.importId }, setKonverteringer);
+        hentKonvertering({ importId: props.importId });
     };
 
     useEffect(() => {
         hent();
     }, []);
 
-    const maksAntall = Number(maksAntallStønader);
-    const gyldigMaksAntall = Number.isInteger(maksAntall) && maksAntall > 0;
-
-    const start = (maks?: number) => {
+    const start = () => {
         resetStartStatus();
-        startKonvertering({ importId: props.importId, maksAntallStønader: maks }, () => hent());
+        startKonvertering({ importId: props.importId }, hent);
+    };
+
+    const slett = () => {
+        slettKonvertering({ importId: props.importId }, () => {
+            setBekreftSletting(false);
+            resetStartStatus();
+            hent();
+        });
     };
 
     return (
-        <div className={styles.konverteringer}>
+        <div className={styles.konverteringspanel}>
             <Heading level="3" size="small">
-                Konverteringer
+                Konvertering
             </Heading>
             <Alert variant="info" size="small">
-                En ordinær konvertering blir automatisk gjeldende for personoppslag når den fullføres. Dry-runs blir
-                aldri gjeldende.
+                Det kan bare finnes én projeksjon. Den blir tilgjengelig for personoppslag når konverteringen er
+                fullført, og må slettes før du kan starte en ny konvertering.
             </Alert>
             <HStack gap="3" align="end" wrap>
                 <Button
                     variant="danger"
                     size="small"
-                    onClick={() => start()}
+                    onClick={start}
+                    disabled={!RemoteData.isSuccess(hentStatus) || !!aktivKonvertering}
                     loading={RemoteData.isPending(startStatus)}
                 >
-                    Start ordinær konvertering
+                    Start konvertering
                 </Button>
-                <TextField
-                    className={styles.maksAntallFelt}
-                    label="Maks antall stønader"
-                    size="small"
-                    type="number"
-                    min={1}
-                    step={1}
-                    inputMode="numeric"
-                    value={maksAntallStønader}
-                    onChange={(event) => setMaksAntallStønader(event.target.value)}
-                    error={maksAntallStønader.length > 0 && !gyldigMaksAntall ? 'Oppgi et positivt heltall' : undefined}
-                />
-                <Button
-                    variant="secondary"
-                    size="small"
-                    onClick={() => start(maksAntall)}
-                    loading={RemoteData.isPending(startStatus)}
-                    disabled={!gyldigMaksAntall}
-                >
-                    Start dry-run
-                </Button>
+                {kanSlette && !bekreftSletting && (
+                    <Button variant="danger" size="small" onClick={() => setBekreftSletting(true)}>
+                        Slett projeksjonen
+                    </Button>
+                )}
                 <Button variant="tertiary" size="small" onClick={hent} loading={RemoteData.isPending(hentStatus)}>
                     <ArrowsCirclepathIcon aria-hidden />
                     Oppdater
                 </Button>
             </HStack>
+            {bekreftSletting && (
+                <div>
+                    <BodyShort>
+                        Sletting fjerner grunnlaget for historiske personoppslag fram til en ny konvertering er
+                        fullført. Råimporten beholdes. Projeksjonen kan ikke slettes hvis en revurdering bruker den.
+                    </BodyShort>
+                    <HStack gap="3">
+                        <Button
+                            variant="danger"
+                            size="small"
+                            onClick={slett}
+                            disabled={!kanSlette}
+                            loading={RemoteData.isPending(slettStatus)}
+                        >
+                            Bekreft sletting
+                        </Button>
+                        <Button
+                            variant="tertiary"
+                            size="small"
+                            disabled={RemoteData.isPending(slettStatus)}
+                            onClick={() => {
+                                setBekreftSletting(false);
+                                resetSlettStatus();
+                            }}
+                        >
+                            Avbryt
+                        </Button>
+                    </HStack>
+                    {RemoteData.isFailure(slettStatus) && <ApiErrorAlert error={slettStatus.error} />}
+                </div>
+            )}
             {RemoteData.isSuccess(startStatus) && (
                 <Alert variant="success" size="small">
-                    Konvertering startet med projeksjons-ID {startStatus.value.projeksjonId}.
+                    Konverteringen er startet.
                 </Alert>
             )}
             {RemoteData.isFailure(startStatus) && <ApiErrorAlert error={startStatus.error} />}
             {RemoteData.isFailure(hentStatus) && <ApiErrorAlert error={hentStatus.error} />}
-            {!RemoteData.isPending(hentStatus) && RemoteData.isSuccess(hentStatus) && konverteringer.length === 0 && (
-                <BodyShort>Ingen konverteringer er startet for denne importen.</BodyShort>
+            {RemoteData.isSuccess(hentStatus) && !aktivKonvertering && (
+                <BodyShort>Det finnes ingen konvertering for denne importen.</BodyShort>
             )}
-            {konverteringer.length > 0 && <KonverteringTabell konverteringer={konverteringer} />}
+            {aktivKonvertering && <KonverteringTabell konvertering={aktivKonvertering} />}
         </div>
     );
 };
@@ -391,12 +415,11 @@ const konverteringStatusVariant = (status: HistoriskKonvertering['status']): 'su
     }
 };
 
-const KonverteringTabell = (props: { konverteringer: HistoriskKonvertering[] }) => (
+const KonverteringTabell = ({ konvertering }: { konvertering: HistoriskKonvertering }) => (
     <div className={styles.konverteringTabell}>
         <Table size="small">
             <Table.Header>
                 <Table.Row>
-                    <Table.HeaderCell>Type</Table.HeaderCell>
                     <Table.HeaderCell>Status</Table.HeaderCell>
                     <Table.HeaderCell>Opprettet</Table.HeaderCell>
                     <Table.HeaderCell>Fullført</Table.HeaderCell>
@@ -407,44 +430,37 @@ const KonverteringTabell = (props: { konverteringer: HistoriskKonvertering[] }) 
                 </Table.Row>
             </Table.Header>
             <Table.Body>
-                {props.konverteringer.map((konvertering) => (
-                    <Table.Row key={konvertering.id}>
-                        <Table.DataCell>
-                            {konvertering.dryRun
-                                ? `Dry-run (maks ${konvertering.maksAntallStønader?.toLocaleString('nb-NO') ?? '–'})`
-                                : 'Ordinær – blir gjeldende ved fullføring'}
-                        </Table.DataCell>
-                        <Table.DataCell>
-                            <Tag variant={konverteringStatusVariant(konvertering.status)} size="small">
-                                {konvertering.status}
-                            </Tag>
-                        </Table.DataCell>
-                        <Table.DataCell>{formatDateTime(konvertering.opprettet)}</Table.DataCell>
-                        <Table.DataCell>
-                            {konvertering.fullført ? formatDateTime(konvertering.fullført) : '–'}
-                        </Table.DataCell>
-                        <Table.DataCell>{konvertering.antallStønader.toLocaleString('nb-NO')}</Table.DataCell>
-                        <Table.DataCell>
-                            {Object.entries(konvertering.avviksoppsummering).length === 0
-                                ? 'Ingen'
-                                : Object.entries(konvertering.avviksoppsummering)
-                                      .map(([type, antall]) => `${type}: ${antall.toLocaleString('nb-NO')}`)
-                                      .join(', ')}
-                        </Table.DataCell>
-                        <Table.DataCell>
-                            {konvertering.forbehold.length === 0 ? 'Ingen' : konvertering.forbehold.join(', ')}
-                        </Table.DataCell>
-                        <Table.DataCell>
-                            {konvertering.feilbeskrivelse ? (
-                                <Alert variant="error" size="small" inline>
-                                    {konvertering.feilbeskrivelse}
-                                </Alert>
-                            ) : (
-                                '–'
-                            )}
-                        </Table.DataCell>
-                    </Table.Row>
-                ))}
+                <Table.Row>
+                    <Table.DataCell>
+                        <Tag variant={konverteringStatusVariant(konvertering.status)} size="small">
+                            {konvertering.status}
+                        </Tag>
+                    </Table.DataCell>
+                    <Table.DataCell>{formatDateTime(konvertering.opprettet)}</Table.DataCell>
+                    <Table.DataCell>
+                        {konvertering.fullført ? formatDateTime(konvertering.fullført) : '–'}
+                    </Table.DataCell>
+                    <Table.DataCell>{konvertering.antallStønader.toLocaleString('nb-NO')}</Table.DataCell>
+                    <Table.DataCell>
+                        {Object.entries(konvertering.avviksoppsummering).length === 0
+                            ? 'Ingen'
+                            : Object.entries(konvertering.avviksoppsummering)
+                                  .map(([type, antall]) => `${type}: ${antall.toLocaleString('nb-NO')}`)
+                                  .join(', ')}
+                    </Table.DataCell>
+                    <Table.DataCell>
+                        {konvertering.forbehold.length === 0 ? 'Ingen' : konvertering.forbehold.join(', ')}
+                    </Table.DataCell>
+                    <Table.DataCell>
+                        {konvertering.feilbeskrivelse ? (
+                            <Alert variant="error" size="small" inline>
+                                {konvertering.feilbeskrivelse}
+                            </Alert>
+                        ) : (
+                            '–'
+                        )}
+                    </Table.DataCell>
+                </Table.Row>
             </Table.Body>
         </Table>
     </div>
