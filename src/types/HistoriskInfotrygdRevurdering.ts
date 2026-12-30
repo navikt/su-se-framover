@@ -228,7 +228,7 @@ export interface HistoriskInfotrygdLagretBeregning {
 export type HistoriskInfotrygdYtelseskilde =
     | {
           type: 'INFOTRYGD';
-          projeksjonId: string;
+          importId: string;
           fradragskoder: string[];
       }
     | {
@@ -238,7 +238,7 @@ export type HistoriskInfotrygdYtelseskilde =
       };
 
 type HistoriskInfotrygdKildeUtenYtelse =
-    | { type: 'INFOTRYGD'; projeksjonId: string }
+    | { type: 'INFOTRYGD'; importId: string }
     | { type: 'HISTORISK_REVURDERINGSVEDTAK_I_SUAPP'; vedtakId: string };
 
 export interface HistoriskInfotrygdVedtaksgrunnlagMedYtelse {
