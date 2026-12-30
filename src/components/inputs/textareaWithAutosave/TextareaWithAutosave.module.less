@@ -29,3 +29,33 @@
 .seBrevButton {
     width: @knappBredde;
 }
+
+.markdownEditor {
+    display: flex;
+    flex-direction: column;
+    gap: @spacing-xs;
+
+    :global(.EasyMDEContainer .CodeMirror) {
+        font-family: inherit;
+        font-size: inherit;
+    }
+
+    // EasyMDE bruker store, viewport-avhengige størrelser. Bruk Aksels heading-størrelser i stedet.
+    :global(.cm-s-easymde .cm-header-1) {
+        font-size: var(--a-font-size-heading-small);
+    }
+
+    :global(.cm-s-easymde .cm-header-2) {
+        font-size: var(--a-font-size-heading-xsmall);
+    }
+}
+
+.markdownDescription {
+    width: 100%;
+}
+
+.markdownToolbarKnapp {
+    font-weight: 600;
+    width: auto !important;
+    padding: 0 0.5rem !important;
+}
