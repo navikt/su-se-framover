@@ -23,8 +23,8 @@ import {
     hentUttrekkSupstønadHistorisk,
     ImportStatus,
     konverterImport,
-    slettHistoriskKonvertering,
     slettHistoriskImport,
+    slettHistoriskKonvertering,
     startHistoriskImport,
     tellRaderSupstønadHistorisk,
 } from '~src/api/driftApi';
@@ -301,14 +301,15 @@ const ImportRad = (props: { import_: HistoriskImportOversikt; onSlettet: () => v
 };
 
 const Konverteringspanel = (props: { importId: string }) => {
-    const [aktivKonvertering, setAktivKonvertering] = useState<HistoriskKonvertering | null>(null);
     const [bekreftSletting, setBekreftSletting] = useState(false);
     const [hentStatus, hentKonvertering] = useApiCall(hentHistoriskKonvertering);
     const [startStatus, startKonvertering, resetStartStatus] = useApiCall(konverterImport);
     const [slettStatus, slettKonvertering, resetSlettStatus] = useApiCall(slettHistoriskKonvertering);
+    const aktivKonvertering = RemoteData.isSuccess(hentStatus) ? hentStatus.value : null;
+    const kanSlette = aktivKonvertering !== null && aktivKonvertering.status !== 'PÅGÅR';
 
     const hent = () => {
-        hentKonvertering({ importId: props.importId }, setAktivKonvertering);
+        hentKonvertering({ importId: props.importId });
     };
 
     useEffect(() => {
@@ -347,7 +348,7 @@ const Konverteringspanel = (props: { importId: string }) => {
                 >
                     Start konvertering
                 </Button>
-                {aktivKonvertering && aktivKonvertering.status !== 'PÅGÅR' && !bekreftSletting && (
+                {kanSlette && !bekreftSletting && (
                     <Button variant="danger" size="small" onClick={() => setBekreftSletting(true)}>
                         Slett projeksjonen
                     </Button>
@@ -360,14 +361,15 @@ const Konverteringspanel = (props: { importId: string }) => {
             {bekreftSletting && (
                 <div>
                     <BodyShort>
-                        Sletting fjerner grunnlaget for historiske personoppslag fram til en ny konvertering er fullført.
-                        Råimporten beholdes. Projeksjonen kan ikke slettes hvis en revurdering bruker den.
+                        Sletting fjerner grunnlaget for historiske personoppslag fram til en ny konvertering er
+                        fullført. Råimporten beholdes. Projeksjonen kan ikke slettes hvis en revurdering bruker den.
                     </BodyShort>
                     <HStack gap="3">
                         <Button
                             variant="danger"
                             size="small"
                             onClick={slett}
+                            disabled={!kanSlette}
                             loading={RemoteData.isPending(slettStatus)}
                         >
                             Bekreft sletting
@@ -435,7 +437,9 @@ const KonverteringTabell = ({ konvertering }: { konvertering: HistoriskKonverter
                         </Tag>
                     </Table.DataCell>
                     <Table.DataCell>{formatDateTime(konvertering.opprettet)}</Table.DataCell>
-                    <Table.DataCell>{konvertering.fullført ? formatDateTime(konvertering.fullført) : '–'}</Table.DataCell>
+                    <Table.DataCell>
+                        {konvertering.fullført ? formatDateTime(konvertering.fullført) : '–'}
+                    </Table.DataCell>
                     <Table.DataCell>{konvertering.antallStønader.toLocaleString('nb-NO')}</Table.DataCell>
                     <Table.DataCell>
                         {Object.entries(konvertering.avviksoppsummering).length === 0
