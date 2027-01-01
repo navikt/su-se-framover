@@ -70,7 +70,7 @@ jobs:
               working-directory: server
               run: npm run build
             - name: Build and publish Docker image
-              uses: nais/docker-build-push@v0
+              uses: nais/docker-build-push@v1
               id: docker-build-push
               with:
                   docker_context: .
